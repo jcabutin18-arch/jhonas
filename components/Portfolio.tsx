@@ -9,6 +9,12 @@ import { getLocalMedia } from "@/lib/local-media";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
+// Editing controls stay available locally but are hidden in production.
+// Set NEXT_PUBLIC_ENABLE_PORTFOLIO_EDITOR=true only for a temporary editable deployment.
+const EDITING_ENABLED =
+  process.env.NODE_ENV !== "production" ||
+  process.env.NEXT_PUBLIC_ENABLE_PORTFOLIO_EDITOR === "true";
+
 function Media({ src, type, alt, className = "", localAssetId }: { src: string; type: "image" | "video"; alt: string; className?: string; localAssetId?: string }) {
   const [failed, setFailed] = useState(false);
   const [mediaSrc, setMediaSrc] = useState<string | null>(localAssetId ? null : src);
@@ -949,9 +955,9 @@ export default function Portfolio() {
         </div>
       </div>
       <div className="relative z-10 mt-8 flex justify-start border-t border-white/15 pt-5">
-        <button onClick={() => setAboutEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-white hover:text-[var(--blue)]">
+        {EDITING_ENABLED ? (<button onClick={() => setAboutEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-white hover:text-[var(--blue)]">
           <Pencil size={14}/> Edit About
-        </button>
+        </button>) : null}
       </div>
     </section>
 
@@ -969,9 +975,9 @@ export default function Portfolio() {
         </div>
       </div>
       <div className="mt-8 flex justify-start border-t border-black/15 pt-5">
-        <button onClick={() => setExperienceEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+        {EDITING_ENABLED ? (<button onClick={() => setExperienceEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
           <Pencil size={14}/> Edit Experience
-        </button>
+        </button>) : null}
       </div>
     </section>
 
@@ -998,9 +1004,9 @@ export default function Portfolio() {
         {toolTags.map((tag, index) => <span key={tag + index} className="rounded-full border border-black/20 px-4 py-2 text-xs">{tag}</span>)}
       </div>
       <div className="mt-6 flex justify-start">
-        <button onClick={() => setSkillsEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+        {EDITING_ENABLED ? (<button onClick={() => setSkillsEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
           <Pencil size={14}/> Edit Skills
-        </button>
+        </button>) : null}
       </div>
     </section>
 
@@ -1034,17 +1040,17 @@ export default function Portfolio() {
       </div>
 
       <div className="relative z-10 mt-8 flex justify-end border-t border-black/15 pt-5">
-        <button onClick={() => setPersonalInfoEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/40 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+        {EDITING_ENABLED ? (<button onClick={() => setPersonalInfoEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/40 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
           <Pencil size={14}/> Edit Personal Info
-        </button>
+        </button>) : null}
       </div>
     </section>
 
     <footer data-cursor-section id="contact" className="footer-section bg-[var(--ink)] px-5 py-24 text-[var(--cream)] md:px-12 md:py-32"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">05 / Your turn</p><h2 className="footer-heading display mt-8 max-w-5xl">GOT A GOOD<br/>IDEA<span className="text-[var(--pink)]">?</span><br/>LET&apos;S MAKE IT.</h2><div className="mt-14 flex flex-col justify-between gap-12 border-t border-white/20 pt-8 md:flex-row md:items-end"><div><p className="max-w-sm text-white/55">Have a project, collaboration or just want to say hello? My inbox is open.</p><a href="mailto:your@email.com" className="display mt-5 inline-flex items-center gap-3 text-2xl md:text-3xl">Let&apos;s talk <MoveUpRight size={22}/></a></div><div className="flex gap-5"><a href="mailto:your@email.com" aria-label="Email" className="rounded-full border border-white/25 p-4 hover:bg-white hover:text-black"><Mail/></a></div></div><div className="footer-bottom mt-24 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 mono text-[9px] uppercase tracking-[.2em] text-white/35 md:flex-row"><span>© {new Date().getFullYear()} Jhonas Cabutin</span><span>Made with curiosity & good energy</span><a href="#" className="text-[var(--lime)]">Back to top ↑</a></div></footer>
 
-    <button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>
+    {EDITING_ENABLED ? (<button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>) : null}
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
-    <AnimatePresence>{aboutEditorOpen && <AboutEditor
+    <AnimatePresence>{EDITING_ENABLED && aboutEditorOpen && <AboutEditor
       content={aboutContent}
       onClose={() => setAboutEditorOpen(false)}
       onSave={saved => {
@@ -1056,7 +1062,7 @@ export default function Portfolio() {
         }
       }}
     />}</AnimatePresence>
-    <AnimatePresence>{personalInfoEditorOpen && <PersonalInfoEditor
+    <AnimatePresence>{EDITING_ENABLED && personalInfoEditorOpen && <PersonalInfoEditor
       info={personalInfo}
       onClose={() => setPersonalInfoEditorOpen(false)}
       onSave={saved => {
@@ -1068,7 +1074,7 @@ export default function Portfolio() {
         }
       }}
     />}</AnimatePresence>
-    <AnimatePresence>{experienceEditorOpen && <ExperienceEditor
+    <AnimatePresence>{EDITING_ENABLED && experienceEditorOpen && <ExperienceEditor
       experiences={experiences}
       onClose={() => setExperienceEditorOpen(false)}
       onSave={saved => {
@@ -1080,7 +1086,7 @@ export default function Portfolio() {
         }
       }}
     />}</AnimatePresence>
-    <AnimatePresence>{skillsEditorOpen && <SkillsEditor
+    <AnimatePresence>{EDITING_ENABLED && skillsEditorOpen && <SkillsEditor
       services={toolkitServices}
       tools={toolTags}
       onClose={() => setSkillsEditorOpen(false)}
@@ -1094,6 +1100,6 @@ export default function Portfolio() {
         }
       }}
     />}</AnimatePresence>
-    <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)} onSave={(savedProjects, savedCategories) => { setPortfolioProjects(savedProjects); setPortfolioCategories(savedCategories); }}/>}</AnimatePresence>
+    <AnimatePresence>{EDITING_ENABLED && editor && <Editor onClose={()=>setEditor(false)} onSave={(savedProjects, savedCategories) => { setPortfolioProjects(savedProjects); setPortfolioCategories(savedCategories); }}/>}</AnimatePresence>
   </main>;
 }
