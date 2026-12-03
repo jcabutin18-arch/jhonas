@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, Flower2, Heart, ImagePlus, Mail, Menu, MoveUpRight, Pencil, Plus, Save, Sparkles, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Aperture, Asterisk, Box, Brush, Camera, Clapperboard, Code2, Cuboid, Film, Flower2, Headphones, Heart, Image, ImagePlus, Layers, LayoutDashboard, Lightbulb, Mail, Megaphone, Menu, Mic, MonitorPlay, MoveUpRight, Palette, PenTool, Pencil, PencilRuler, Plus, Save, Sparkles, Star, Terminal, Trash2, Video, WandSparkles, Workflow, X } from "lucide-react";
 import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 import { getLocalMedia } from "@/lib/local-media";
@@ -243,7 +243,7 @@ type ToolkitService = {
   id: string;
   name: string;
   description: string;
-  icon: "camera" | "clapperboard" | "sparkles" | "code";
+  icon: "camera" | "clapperboard" | "sparkles" | "code" | "palette" | "pen-tool" | "pencil-ruler" | "layout-dashboard" | "image" | "film" | "video" | "monitor-play" | "wand-sparkles" | "lightbulb" | "aperture" | "layers" | "box" | "cuboid" | "terminal" | "workflow" | "megaphone" | "mic" | "headphones" | "brush";
 };
 
 const TOOLKIT_STORAGE_KEY = "jhonas-portfolio-toolkit-v1";
@@ -264,7 +264,27 @@ const toolkitIcons = {
   camera: Camera,
   clapperboard: Clapperboard,
   sparkles: Sparkles,
-  code: Code2
+  code: Code2,
+  palette: Palette,
+  "pen-tool": PenTool,
+  "pencil-ruler": PencilRuler,
+  "layout-dashboard": LayoutDashboard,
+  image: Image,
+  film: Film,
+  video: Video,
+  "monitor-play": MonitorPlay,
+  "wand-sparkles": WandSparkles,
+  lightbulb: Lightbulb,
+  aperture: Aperture,
+  layers: Layers,
+  box: Box,
+  cuboid: Cuboid,
+  terminal: Terminal,
+  workflow: Workflow,
+  megaphone: Megaphone,
+  mic: Mic,
+  headphones: Headphones,
+  brush: Brush
 };
 
 function SkillsEditor({
@@ -366,10 +386,34 @@ function SkillsEditor({
             </label>
             <label className="block text-xs text-white/55">Icon style
               <select value={item.icon} onChange={event => updateService(item.id, { icon: event.target.value as ToolkitService["icon"] })} className="mt-2 w-full rounded-lg bg-[#303030] px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60">
-                <option value="camera">Camera</option>
-                <option value="clapperboard">Video</option>
-                <option value="sparkles">Sparkles</option>
-                <option value="code">Code</option>
+                <optgroup label="Current icons">
+                  <option value="camera">Camera</option>
+                  <option value="clapperboard">Video</option>
+                  <option value="sparkles">Sparkles</option>
+                  <option value="code">Code</option>
+                </optgroup>
+                <optgroup label="20 more icon options">
+                  <option value="palette">Palette</option>
+                  <option value="pen-tool">Pen Tool</option>
+                  <option value="pencil-ruler">Pencil & Ruler</option>
+                  <option value="layout-dashboard">Layout / Dashboard</option>
+                  <option value="image">Image</option>
+                  <option value="film">Film</option>
+                  <option value="video">Video Camera</option>
+                  <option value="monitor-play">Monitor Play</option>
+                  <option value="wand-sparkles">Magic Wand</option>
+                  <option value="lightbulb">Lightbulb</option>
+                  <option value="aperture">Aperture</option>
+                  <option value="layers">Layers</option>
+                  <option value="box">Box</option>
+                  <option value="cuboid">3D Object</option>
+                  <option value="terminal">Terminal</option>
+                  <option value="workflow">Workflow</option>
+                  <option value="megaphone">Megaphone</option>
+                  <option value="mic">Microphone</option>
+                  <option value="headphones">Headphones</option>
+                  <option value="brush">Brush</option>
+                </optgroup>
               </select>
             </label>
             <label className="block text-xs text-white/55 sm:col-span-2">Description
