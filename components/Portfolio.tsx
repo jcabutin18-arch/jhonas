@@ -11,9 +11,9 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 // Editing controls stay available locally but are hidden in production.
 // Set NEXT_PUBLIC_ENABLE_PORTFOLIO_EDITOR=true only for a temporary editable deployment.
-const EDITING_ENABLED =
-  process.env.NODE_ENV !== "production" ||
-  process.env.NEXT_PUBLIC_ENABLE_PORTFOLIO_EDITOR === "true";
+// Editing controls are strictly local-development only.
+// Production builds always hide every editing button and editor overlay.
+const EDITING_ENABLED = process.env.NODE_ENV !== "production";
 
 function Media({ src, type, alt, className = "", localAssetId }: { src: string; type: "image" | "video"; alt: string; className?: string; localAssetId?: string }) {
   const [failed, setFailed] = useState(false);
