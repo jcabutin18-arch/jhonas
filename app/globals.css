@@ -359,3 +359,28 @@ button, a {
 .site-header > .site-logo { grid-column: 1; }
 .site-header > .site-nav { grid-column: 2; }
 .site-header > button { grid-column: 3; }
+
+
+/* About section decorative motion */
+.about-floating-icon {
+  transform-origin: center;
+  animation: aboutStarFloat 5.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(217, 255, 63, .12));
+}
+.about-floating-dot {
+  animation: aboutDotPulse 3.4s ease-in-out infinite;
+}
+@keyframes aboutStarFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-12deg) scale(1); }
+  50% { transform: translate3d(0, -18px, 0) rotate(12deg) scale(1.08); }
+}
+@keyframes aboutDotPulse {
+  0%, 100% { opacity: .45; transform: scale(.8); }
+  50% { opacity: 1; transform: scale(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-floating-icon,
+  .about-floating-dot {
+    animation: none !important;
+  }
+}
