@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, Flower2, Heart, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, Star, X } from "lucide-react";
-import { categories, categoryGalleries as defaultCategoryGalleries, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type CategoryGallery, type Project } from "@/data/projects";
+import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 import { getLocalMedia } from "@/lib/local-media";
 
@@ -175,56 +175,12 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
 }
 
 
-function CategoryGalleryViewer({ gallery, initialIndex, onClose }: { gallery: CategoryGallery; initialIndex: number; onClose: () => void }) {
-  const [active, setActive] = useState(initialIndex);
-  const media = gallery.media[active];
-
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowRight") setActive(index => (index + 1) % gallery.media.length);
-      if (event.key === "ArrowLeft") setActive(index => (index - 1 + gallery.media.length) % gallery.media.length);
-    };
-    window.addEventListener("keydown", key);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", key);
-      document.body.style.overflow = "";
-    };
-  }, [gallery.media.length, onClose]);
-
-  return <motion.div className="project-modal fixed inset-0 z-[85] overflow-y-auto bg-[#202020] text-[var(--cream)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-    <div className="project-modal-header sticky top-0 z-10 flex items-center justify-between bg-[#202020]/90 px-5 py-4 backdrop-blur md:px-10">
-      <div>
-        <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">Category gallery</p>
-        <h2 className="display text-xl">{gallery.name}</h2>
-      </div>
-      <button onClick={onClose} className="flex items-center gap-2 text-sm">Close <X size={19}/></button>
-    </div>
-    <div className="project-modal-content mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6 md:px-10">
-      <div className="project-modal-media relative aspect-[4/3] overflow-hidden bg-white/10">
-        {media ? <Media key={media.localAssetId || media.src} src={media.src} type={media.type} alt={media.alt} localAssetId={media.localAssetId} className="h-full w-full object-contain"/> : null}
-      </div>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="mono text-xs">{String(active + 1).padStart(2, "0")} / {String(gallery.media.length).padStart(2, "0")}</span>
-        <div className="flex gap-2">
-          <button onClick={() => setActive(index => (index - 1 + gallery.media.length) % gallery.media.length)} disabled={gallery.media.length <= 1} aria-label="Previous category image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowLeft size={17}/></button>
-          <button onClick={() => setActive(index => (index + 1) % gallery.media.length)} disabled={gallery.media.length <= 1} aria-label="Next category image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowRight size={17}/></button>
-        </div>
-      </div>
-      <div className="media-scroll mt-5 flex gap-3 overflow-x-auto pb-2">
-        {gallery.media.map((item, index) => <button key={item.localAssetId || item.src} onClick={() => setActive(index)} className={"h-16 w-24 shrink-0 overflow-hidden border-2 " + (active === index ? "border-[var(--lime)]" : "border-transparent")}>
-          <Media src={item.src} type={item.type} alt={item.alt} localAssetId={item.localAssetId} className="h-full w-full object-cover"/>
-        </button>)}
-      </div>
-    </div>
-  </motion.div>;
-}
-
 export default function Portfolio() {
   const [portfolioProjects, setPortfolioProjects] = useState<Project[]>(projects);
-  const [portfolioCategoryGalleries, setPortfolioCategoryGalleries] = useState<CategoryGallery[]>(defaultCategoryGalleries);
-  const [selectedCategoryMedia, setSelectedCategoryMedia] = useState<{ gallery: CategoryGallery; index: number } | null>(null);
+  const [portfolioCategories, setPortfolioCategories] = useState<string[]>(Array.from(new Set([
+    ...categories.filter(category => category !== "All"),
+    ...projects.map(project => project.category)
+  ])));
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState<Project | null>(null);
   const [editor, setEditor] = useState(false);
@@ -235,9 +191,21 @@ export default function Portfolio() {
     try {
       const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { items?: Project[]; categoryGalleries?: CategoryGallery[] };
+        const saved = JSON.parse(raw) as { items?: Project[]; categoryNames?: string[]; categoryGalleries?: { name: string }[] };
+        const savedProjects = Array.isArray(saved.items) ? saved.items : projects;
         if (Array.isArray(saved.items)) setPortfolioProjects(saved.items);
-        if (Array.isArray(saved.categoryGalleries)) setPortfolioCategoryGalleries(saved.categoryGalleries);
+
+        // Migrate custom category labels created by the previous category-gallery editor.
+        const migratedNames = Array.isArray(saved.categoryNames)
+          ? saved.categoryNames
+          : Array.isArray(saved.categoryGalleries)
+            ? saved.categoryGalleries.map(gallery => gallery.name)
+            : [];
+        setPortfolioCategories(Array.from(new Set([
+          ...categories.filter(category => category !== "All"),
+          ...migratedNames,
+          ...savedProjects.map(project => project.category)
+        ].map(category => category.trim()).filter(Boolean))));
       }
     } catch {
       // Keep the published project data when browser storage is unavailable.
@@ -246,13 +214,11 @@ export default function Portfolio() {
 
   const filterOptions = useMemo(
     () => ["All", ...Array.from(new Set([
-      ...categories.slice(1),
-      ...portfolioProjects.map(project => project.category),
-      ...portfolioCategoryGalleries.map(gallery => gallery.name)
+      ...portfolioCategories,
+      ...portfolioProjects.map(project => project.category)
     ]))],
-    [portfolioProjects, portfolioCategoryGalleries]
+    [portfolioCategories, portfolioProjects]
   );
-  const activeCategoryGallery = portfolioCategoryGalleries.find(gallery => gallery.name === filter);
   const visible = useMemo(
     () => portfolioProjects.filter(p => (filter === "All" || p.category === filter) && (p.title + p.client + p.description).toLowerCase().includes(query.toLowerCase())),
     [portfolioProjects, filter, query]
@@ -320,21 +286,6 @@ export default function Portfolio() {
     <section id="work" className="px-5 py-24 md:px-12 md:py-36">
       <div className="mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">01 / Selected projects</p><h2 className="section-heading display mt-4">THE GOOD<br/>STUFF<span className="text-[var(--orange)]">.</span></h2></div><p className="max-w-xs text-sm leading-relaxed opacity-60">A collection of visual stories, experiments and collaborations. A little bit of everything, made with intention.</p></div>
       <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="media-scroll flex gap-2 overflow-x-auto pb-1">{filterOptions.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
-      {filter !== "All" && activeCategoryGallery && activeCategoryGallery.media.length > 0 ? <section className="mb-12">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-black/15 pb-4">
-          <div>
-            <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">Category image gallery</p>
-            <h3 className="display mt-2 text-3xl sm:text-4xl">{activeCategoryGallery.name}</h3>
-          </div>
-          <p className="mono text-[10px] uppercase tracking-widest opacity-45">{activeCategoryGallery.media.length} images / videos</p>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          {activeCategoryGallery.media.map((media, index) => <button key={media.localAssetId || media.src} onClick={() => setSelectedCategoryMedia({ gallery: activeCategoryGallery, index })} className="group relative aspect-[4/3] overflow-hidden bg-[#e9e2d3] text-left">
-            <Media src={media.src} type={media.type} alt={media.alt} localAssetId={media.localAssetId} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]"/>
-            <span className="absolute bottom-2 left-2 rounded-full bg-[var(--cream)] px-2.5 py-1 mono text-[9px] uppercase tracking-wider text-[var(--ink)]">{media.type === "video" ? "Video" : "Image"} · {String(index + 1).padStart(2, "0")}</span>
-          </button>)}
-        </div>
-      </section> : null}
       <motion.div layout className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:gap-x-6 lg:gap-y-14">{visible.map((p,i)=><ProjectCard key={p.id} project={p} index={i} onOpen={setSelected}/>)}</motion.div>
       {visible.length===0 && <p className="py-24 text-center opacity-50">No projects found. Try another search.</p>}
       <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} projects / selected and growing</p></div>
@@ -378,7 +329,6 @@ export default function Portfolio() {
 
     <button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
-    <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)} onSave={(savedProjects, savedCategoryGalleries) => { setPortfolioProjects(savedProjects); setPortfolioCategoryGalleries(savedCategoryGalleries); }}/>}</AnimatePresence>
-    <AnimatePresence>{selectedCategoryMedia && <CategoryGalleryViewer gallery={selectedCategoryMedia.gallery} initialIndex={selectedCategoryMedia.index} onClose={() => setSelectedCategoryMedia(null)}/>}</AnimatePresence>
+    <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)} onSave={(savedProjects, savedCategories) => { setPortfolioProjects(savedProjects); setPortfolioCategories(savedCategories); }}/>}</AnimatePresence>
   </main>;
 }
