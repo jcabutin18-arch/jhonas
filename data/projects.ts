@@ -20,8 +20,8 @@ export type Project = {
   media: MediaItem[];
 };
 
-// Replace these sample paths with your own exported work.
-// Files belong in public/images or public/videos; paths are relative to public.
+// Replace the sample covers with your original project files.
+// Store media under public/images or public/videos and use paths relative to public.
 export const projects: Project[] = [
   {
     id: "al-qaysar",
@@ -30,15 +30,11 @@ export const projects: Project[] = [
     category: "Campaign & Content",
     year: "2026",
     description: "Food-led campaign visuals, catering collateral and short-form social content built to make every detail feel generous.",
-    cover: "/images/al-qaysar/cover.webp",
+    cover: "/images/al-qaysar/cover.svg",
     featured: true,
     color: "#D9FF3F",
     role: ["Art direction", "Graphic design", "Video editing"],
-    media: [
-      { src: "/images/al-qaysar/cover.webp", type: "image", alt: "Al Qaysar campaign artwork" },
-      { src: "/images/al-qaysar/catering.webp", type: "image", alt: "Catering campaign visual" },
-      { src: "/videos/al-qaysar/reel.mp4", type: "video", alt: "Al Qaysar social campaign reel" }
-    ]
+    media: [{ src: "/images/al-qaysar/cover.svg", type: "image", alt: "Al Qaysar portfolio placeholder cover" }]
   },
   {
     id: "lobo",
@@ -46,16 +42,12 @@ export const projects: Project[] = [
     client: "Lobo",
     category: "Brand Campaign",
     year: "2026",
-    description: "A visual campaign universe spanning launch content, poster design and social-first edits.",
-    cover: "/images/lobo/cover.webp",
+    description: "A visual campaign collection spanning launch content, poster design and social-first edits.",
+    cover: "/images/lobo/cover.svg",
     featured: true,
     color: "#FF7938",
     role: ["Campaign design", "Photography", "Video editing"],
-    media: [
-      { src: "/images/lobo/cover.webp", type: "image", alt: "Lobo campaign artwork" },
-      { src: "/images/lobo/poster.webp", type: "image", alt: "Lobo event poster" },
-      { src: "/videos/lobo/reel.mp4", type: "video", alt: "Lobo launch reel" }
-    ]
+    media: [{ src: "/images/lobo/cover.svg", type: "image", alt: "Lobo portfolio placeholder cover" }]
   },
   {
     id: "progroup",
@@ -64,14 +56,11 @@ export const projects: Project[] = [
     category: "Digital Content",
     year: "2026",
     description: "A collection of digital-first campaign assets, reels and static advertisements.",
-    cover: "/images/progroup/cover.webp",
+    cover: "/images/progroup/cover.svg",
     featured: true,
     color: "#B9A5FF",
     role: ["Content production", "Graphic design", "Editing"],
-    media: [
-      { src: "/images/progroup/cover.webp", type: "image", alt: "Progroup campaign visual" },
-      { src: "/videos/progroup/reel.mp4", type: "video", alt: "Progroup campaign reel" }
-    ]
+    media: [{ src: "/images/progroup/cover.svg", type: "image", alt: "Progroup portfolio placeholder cover" }]
   },
   {
     id: "star-creatives",
@@ -80,14 +69,11 @@ export const projects: Project[] = [
     category: "Entertainment",
     year: "2025",
     description: "Digital and print creative assets, motion-led content and social media materials for entertainment properties.",
-    cover: "/images/star-creatives/cover.webp",
+    cover: "/images/star-creatives/cover.svg",
     featured: true,
     color: "#FF8FCB",
     role: ["Multimedia production", "Layout design", "Social content"],
-    media: [
-      { src: "/images/star-creatives/cover.webp", type: "image", alt: "Entertainment creative artwork" },
-      { src: "/videos/star-creatives/feature.mp4", type: "video", alt: "Entertainment video edit" }
-    ]
+    media: [{ src: "/images/star-creatives/cover.svg", type: "image", alt: "Star Creatives portfolio placeholder cover" }]
   },
   {
     id: "ap-creative",
@@ -95,14 +81,11 @@ export const projects: Project[] = [
     client: "AP Creative",
     category: "Creative Studio",
     year: "2026",
-    description: "A mix of studio content, animated posters, calling card design and social video edits.",
-    cover: "/images/ap-creative/cover.webp",
+    description: "Studio content, animated posters, calling card design and social video edits.",
+    cover: "/images/ap-creative/cover.svg",
     color: "#3457FF",
     role: ["Multimedia design", "Motion graphics", "Video editing"],
-    media: [
-      { src: "/images/ap-creative/cover.webp", type: "image", alt: "AP Creative project artwork" },
-      { src: "/videos/ap-creative/reel.mp4", type: "video", alt: "AP Creative reel" }
-    ]
+    media: [{ src: "/images/ap-creative/cover.svg", type: "image", alt: "AP Creative portfolio placeholder cover" }]
   },
   {
     id: "neon",
@@ -111,13 +94,10 @@ export const projects: Project[] = [
     category: "Brand Identity",
     year: "2026",
     description: "A nightlife visual direction with cocktail posters, carousel assets and booth design.",
-    cover: "/images/neon/cover.webp",
+    cover: "/images/neon/cover.svg",
     color: "#164B38",
     role: ["Visual identity", "Graphic design", "Art direction"],
-    media: [
-      { src: "/images/neon/cover.webp", type: "image", alt: "Neon Nights visual identity" },
-      { src: "/images/neon/cocktail.webp", type: "image", alt: "Neon cocktail poster" }
-    ]
+    media: [{ src: "/images/neon/cover.svg", type: "image", alt: "Neon Nights portfolio placeholder cover" }]
   },
   {
     id: "oculto",
@@ -126,12 +106,10 @@ export const projects: Project[] = [
     category: "Campaign Design",
     year: "2026",
     description: "A campaign set exploring atmosphere, typography and social-first layouts.",
-    cover: "/images/oculto/cover.webp",
+    cover: "/images/oculto/cover.svg",
     color: "#FF7938",
     role: ["Graphic design", "Campaign layout"],
-    media: [
-      { src: "/images/oculto/cover.webp", type: "image", alt: "Oculto campaign visual" }
-    ]
+    media: [{ src: "/images/oculto/cover.svg", type: "image", alt: "Oculto portfolio placeholder cover" }]
   }
 ];
 
