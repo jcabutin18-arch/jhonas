@@ -103,7 +103,7 @@ function ProjectCard({ project, index, onOpen }: { project: Project; index: numb
   return <motion.button layout initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} transition={{ duration: .65, delay: (index % 3) * .07, ease }} onClick={() => onOpen(project)} className="project-card group block w-full text-left">
     <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e2d3]" style={{ backgroundColor: project.color }}>
       <Media src={project.cover} type={project.coverType || "image"} alt={project.title} localAssetId={project.coverLocalAssetId || project.media.find(m => m.src === project.cover)?.localAssetId} className="h-full w-full object-cover"/>
-      <span className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cream)] transition-transform group-hover:rotate-45"><ArrowUpRight size={18}/></span>
+      <span className="project-card-arrow absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cream)] transition-transform group-hover:rotate-45"><ArrowUpRight size={18}/></span>
       <span className="mono absolute bottom-4 left-4 rounded-full bg-[var(--cream)] px-3 py-1 text-[10px] uppercase tracking-widest">{project.category}</span>
     </div>
     <div className="flex items-start justify-between gap-4 pt-4">
