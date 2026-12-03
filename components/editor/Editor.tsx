@@ -493,7 +493,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
 
     const sourceWithCoverLayout = source.replace(
       '  coverType?: "image" | "video";',
-      '  coverType?: "image" | "video";\\n  coverFit?: "cover" | "contain";\\n  coverScale?: number;\\n  coverPositionX?: number;\\n  coverPositionY?: number;'
+      '  coverType?: "image" | "video";\n  coverFit?: "cover" | "contain";\n  coverScale?: number;\n  coverPositionX?: number;\n  coverPositionY?: number;'
     );
     const blob = new Blob([sourceWithCoverLayout], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
