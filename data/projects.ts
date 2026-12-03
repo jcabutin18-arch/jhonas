@@ -1,3 +1,5 @@
+export const PORTFOLIO_DRAFT_STORAGE_KEY = "jhonas-portfolio-editor-draft-v1";
+
 export type MediaItem = {
   src: string;
   type: "image" | "video";
