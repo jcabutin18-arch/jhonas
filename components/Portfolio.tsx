@@ -13,7 +13,25 @@ const ease = [0.22, 1, 0.36, 1] as const;
 // Production builds always hide every editing button and editor overlay.
 const EDITING_ENABLED = process.env.NODE_ENV !== "production";
 
-function Media({ src, type, alt, className = "", localAssetId }: { src: string; type: "image" | "video"; alt: string; className?: string; localAssetId?: string }) {
+function Media({
+  src,
+  type,
+  alt,
+  className = "",
+  localAssetId,
+  imageFit,
+  imagePosition,
+  imageScale
+}: {
+  src: string;
+  type: "image" | "video";
+  alt: string;
+  className?: string;
+  localAssetId?: string;
+  imageFit?: "cover" | "contain";
+  imagePosition?: string;
+  imageScale?: number;
+}) {
   const [failed, setFailed] = useState(false);
   const [mediaSrc, setMediaSrc] = useState<string | null>(localAssetId ? null : src);
 
@@ -52,9 +70,16 @@ function Media({ src, type, alt, className = "", localAssetId }: { src: string; 
 
   if (mediaSrc === null) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-2 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={24}/><span className="mono text-xs uppercase tracking-widest">Loading saved media…</span></div>;
   if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">This file is not stored in this browser. Re-upload it in the Portfolio Editor.</span></div>;
+  const imageStyle = imageFit ? {
+    objectFit: imageFit,
+    objectPosition: imagePosition || "50% 50%",
+    transform: `scale(${imageScale ?? 1})`,
+    transformOrigin: "center"
+  } as const : undefined;
+
   return type === "video"
-    ? <video className={className} src={mediaSrc} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
-    : <img className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
+    ? <video style={imageStyle} className={className} src={mediaSrc} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
+    : <img style={imageStyle} className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
 }
 
 function Cursor() {
@@ -665,7 +690,16 @@ function SkillsEditor({
 function ProjectCard({ project, index, onOpen }: { project: Project; index: number; onOpen: (p: Project) => void }) {
   return <motion.button layout initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} transition={{ duration: .65, delay: (index % 3) * .07, ease }} onClick={() => onOpen(project)} className="project-card group block w-full text-left">
     <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e2d3]" style={{ backgroundColor: project.color }}>
-      <Media src={project.cover} type={project.coverType || "image"} alt={project.title} localAssetId={project.coverLocalAssetId || project.media.find(m => m.src === project.cover)?.localAssetId} className="h-full w-full object-cover"/>
+      <Media
+        src={project.cover}
+        type={project.coverType || "image"}
+        alt={project.title}
+        localAssetId={project.coverLocalAssetId || project.media.find(m => m.src === project.cover)?.localAssetId}
+        imageFit={project.coverFit || "cover"}
+        imagePosition={(project.coverPositionX ?? 50) + "% " + (project.coverPositionY ?? 50) + "%"}
+        imageScale={project.coverScale ?? 1}
+        className="h-full w-full object-cover"
+      />
       <span className="project-card-arrow absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cream)] transition-transform group-hover:rotate-45"><ArrowUpRight size={18}/></span>
       <span className="mono absolute bottom-4 left-4 rounded-full bg-[var(--cream)] px-3 py-1 text-[10px] uppercase tracking-widest">{project.category}</span>
     </div>
