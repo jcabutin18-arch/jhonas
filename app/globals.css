@@ -384,3 +384,71 @@ button, a {
     animation: none !important;
   }
 }
+
+
+/* Final-layout spacing: keep sections visually connected without crowding content. */
+#bio {
+  padding-block: clamp(3rem, 5vw, 5.25rem);
+}
+#work,
+#about,
+#experience,
+#services,
+#personal-info,
+#contact {
+  padding-block: clamp(3rem, 5vw, 5.5rem);
+}
+#work > div:first-child {
+  margin-bottom: clamp(2rem, 3vw, 3rem);
+}
+#about .mt-12 {
+  margin-top: 2rem;
+}
+#experience article {
+  padding-block: 1.25rem;
+}
+#services > div:nth-of-type(2) {
+  margin-top: 3rem;
+}
+#services > div:nth-of-type(3) {
+  margin-top: 1.5rem;
+}
+#personal-info {
+  scroll-margin-top: 1.5rem;
+}
+
+@media (max-width: 639px) {
+  #bio,
+  #work,
+  #about,
+  #experience,
+  #services,
+  #personal-info,
+  #contact {
+    padding-block: 3rem;
+  }
+  #work > div:first-child {
+    margin-bottom: 2rem;
+  }
+  #experience article {
+    padding-block: 1.1rem;
+  }
+  #services > div:nth-of-type(2) {
+    margin-top: 2rem;
+  }
+  #services > div:nth-of-type(3) {
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  #bio,
+  #work,
+  #about,
+  #experience,
+  #services,
+  #personal-info,
+  #contact {
+    padding-block: 3.75rem;
+  }
+}
