@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Aperture, Asterisk, Box, Brush, Camera, Clapperboard, Code2, Cuboid, Film, Flower2, Headphones, Heart, Image, ImagePlus, Layers, LayoutDashboard, Lightbulb, Mail, Megaphone, Menu, Mic, MonitorPlay, MoveUpRight, Palette, PenTool, Pencil, PencilRuler, Plus, Save, Sparkles, Star, Terminal, Trash2, Video, WandSparkles, Workflow, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Aperture, Asterisk, Box, Brush, Camera, Clapperboard, Code2, Cuboid, Film, Flower2, Headphones, Heart, Image, ImagePlus, Instagram, Layers, LayoutDashboard, Lightbulb, Mail, Megaphone, Menu, Mic, MonitorPlay, MoveUpRight, Palette, PenTool, Pencil, PencilRuler, Phone, Plus, Save, Sparkles, Star, Terminal, Trash2, Video, WandSparkles, Workflow, X } from "lucide-react";
 import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 import { getLocalMedia } from "@/lib/local-media";
@@ -199,6 +199,109 @@ function AboutEditor({
       <div className="sticky bottom-0 flex flex-col gap-3 border-t border-white/10 bg-[#171717]/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end">
         <button onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-xs text-white/80 hover:bg-white/10">Cancel</button>
         <button onClick={save} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white"><Save size={15}/> Save About Section</button>
+      </div>
+    </div>
+  </motion.div>;
+}
+
+type PersonalInfo = {
+  eyebrow: string;
+  headline: string;
+  introduction: string;
+  instagram: string;
+  email: string;
+  phone: string;
+};
+
+const PERSONAL_INFO_STORAGE_KEY = "jhonas-portfolio-personal-info-v1";
+
+const defaultPersonalInfo: PersonalInfo = {
+  eyebrow: "05 / Personal information",
+  headline: "LET’S CONNECT.",
+  introduction: "For creative collaborations, project inquiries, freelance opportunities, or just to say hello.",
+  instagram: "",
+  email: "",
+  phone: ""
+};
+
+function instagramUrl(value: string) {
+  const cleaned = value.trim();
+  if (!cleaned) return "";
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  return "https://www.instagram.com/" + cleaned.replace(/^@/, "").replace(/^\/+|\/+$/g, "") + "/";
+}
+
+function PersonalInfoEditor({
+  info,
+  onClose,
+  onSave
+}: {
+  info: PersonalInfo;
+  onClose: () => void;
+  onSave: (value: PersonalInfo) => void;
+}) {
+  const [draft, setDraft] = useState<PersonalInfo>({ ...info });
+
+  const update = (key: keyof PersonalInfo, value: string) => {
+    setDraft(previous => ({ ...previous, [key]: value }));
+  };
+
+  const save = () => {
+    const cleaned = Object.fromEntries(
+      Object.entries(draft).map(([key, value]) => [key, value.trim()])
+    ) as PersonalInfo;
+    onSave(cleaned);
+    onClose();
+  };
+
+  return <motion.div className="fixed inset-0 z-[98] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/15 bg-[#171717]/95 px-5 py-4 backdrop-blur">
+      <div>
+        <p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">Personal information editor</p>
+        <h2 className="display text-xl sm:text-2xl">Edit your contact details</h2>
+      </div>
+      <button onClick={onClose} aria-label="Close personal information editor" className="rounded-full border border-white/20 p-2"><X/></button>
+    </div>
+
+    <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <p className="mono mb-4 text-[10px] uppercase tracking-widest text-[#D9FF3F]">Section text</p>
+        <label className="block text-xs text-white/55">Small section label
+          <input value={draft.eyebrow} onChange={event => update("eyebrow", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+        <label className="mt-4 block text-xs text-white/55">Headline
+          <input value={draft.headline} onChange={event => update("headline", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+        <label className="mt-4 block text-xs text-white/55">Short introduction
+          <textarea value={draft.introduction} onChange={event => update("introduction", event.target.value)} rows={3} className="mt-2 w-full resize-y rounded-lg bg-white/10 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <p className="mono mb-4 text-[10px] uppercase tracking-widest text-[#D9FF3F]">Contact details</p>
+        <label className="block text-xs text-white/55">Instagram username or profile URL
+          <div className="mt-2 flex items-center gap-3 rounded-lg bg-white/10 px-3">
+            <Instagram size={17} className="shrink-0 text-white/45"/>
+            <input value={draft.instagram} onChange={event => update("instagram", event.target.value)} placeholder="@yourusername or https://instagram.com/yourusername" className="min-w-0 w-full bg-transparent py-3 text-sm text-white outline-none"/>
+          </div>
+        </label>
+        <label className="mt-4 block text-xs text-white/55">Email address
+          <div className="mt-2 flex items-center gap-3 rounded-lg bg-white/10 px-3">
+            <Mail size={17} className="shrink-0 text-white/45"/>
+            <input type="email" value={draft.email} onChange={event => update("email", event.target.value)} placeholder="you@example.com" className="min-w-0 w-full bg-transparent py-3 text-sm text-white outline-none"/>
+          </div>
+        </label>
+        <label className="mt-4 block text-xs text-white/55">Contact number
+          <div className="mt-2 flex items-center gap-3 rounded-lg bg-white/10 px-3">
+            <Phone size={17} className="shrink-0 text-white/45"/>
+            <input type="tel" value={draft.phone} onChange={event => update("phone", event.target.value)} placeholder="+63 9XX XXX XXXX" className="min-w-0 w-full bg-transparent py-3 text-sm text-white outline-none"/>
+          </div>
+        </label>
+      </section>
+
+      <div className="sticky bottom-0 flex flex-col gap-3 border-t border-white/10 bg-[#171717]/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end">
+        <button onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-xs text-white/80 hover:bg-white/10">Cancel</button>
+        <button onClick={save} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white"><Save size={15}/> Save Personal Info</button>
       </div>
     </div>
   </motion.div>;
@@ -674,6 +777,8 @@ export default function Portfolio() {
   ])));
   const [experiences, setExperiences] = useState<ExperienceItem[]>(defaultExperiences);
   const [experienceEditorOpen, setExperienceEditorOpen] = useState(false);
+  const [personalInfo, setPersonalInfo] = useState<PersonalInfo>(defaultPersonalInfo);
+  const [personalInfoEditorOpen, setPersonalInfoEditorOpen] = useState(false);
   const [aboutContent, setAboutContent] = useState<AboutContent>(defaultAboutContent);
   const [aboutEditorOpen, setAboutEditorOpen] = useState(false);
   const [toolkitServices, setToolkitServices] = useState<ToolkitService[]>(defaultToolkitServices);
@@ -692,6 +797,14 @@ export default function Portfolio() {
         const parsedAbout = JSON.parse(aboutDraft) as AboutContent;
         if (parsedAbout && typeof parsedAbout === "object") {
           setAboutContent({ ...defaultAboutContent, ...parsedAbout });
+        }
+      }
+
+      const personalInfoDraft = window.localStorage.getItem(PERSONAL_INFO_STORAGE_KEY);
+      if (personalInfoDraft) {
+        const parsedPersonalInfo = JSON.parse(personalInfoDraft) as Partial<PersonalInfo>;
+        if (parsedPersonalInfo && typeof parsedPersonalInfo === "object") {
+          setPersonalInfo({ ...defaultPersonalInfo, ...parsedPersonalInfo });
         }
       }
 
@@ -891,7 +1004,41 @@ export default function Portfolio() {
       </div>
     </section>
 
-    <section data-cursor-section className="bg-[var(--orange)] px-5 py-20 md:px-12 md:py-28"><div className="grid gap-8 md:grid-cols-2 md:items-center"><div><p className="mono text-[10px] uppercase tracking-[.2em]">A process, not a formula</p><h2 className="display mt-5 text-6xl md:text-8xl">THINK.<br/>MAKE.<br/>REFINE.</h2></div><div className="max-w-md md:ml-auto"><p className="text-xl leading-relaxed">Start with a question. Explore the possibilities. Make something, pull it apart, and make it better. The best ideas often happen somewhere in the middle.</p><div className="mt-10 flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-full border border-black"><ArrowDownRight/></span><span className="mono text-xs uppercase tracking-widest">Curiosity keeps things moving</span></div></div></div></section>
+    <section data-cursor-section id="personal-info" className="relative overflow-hidden bg-[var(--orange)] px-5 py-20 md:px-12 md:py-28">
+      <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-black/15 md:right-[8%] md:top-10 md:h-72 md:w-72" aria-hidden="true"/>
+      <div className="pointer-events-none absolute right-[13%] top-[30%] hidden rotate-12 text-black/15 md:block" aria-hidden="true"><Asterisk size={72}/></div>
+
+      <div className="relative z-10 grid gap-10 md:grid-cols-[.9fr_1.1fr] md:items-center">
+        <div>
+          <p className="mono text-[10px] uppercase tracking-[.2em]">{personalInfo.eyebrow}</p>
+          <h2 className="display mt-5 max-w-2xl text-6xl leading-[.9] md:text-8xl">{personalInfo.headline}</h2>
+          <p className="mt-7 max-w-md text-base leading-relaxed md:text-lg">{personalInfo.introduction}</p>
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-3 md:ml-auto md:w-full md:max-w-xl">
+          {personalInfo.instagram.trim() ? <a href={instagramUrl(personalInfo.instagram)} target="_blank" rel="noreferrer" className="group flex min-h-16 items-center justify-between gap-4 border-b border-black/25 py-4 transition hover:pl-2">
+            <span className="flex items-center gap-4"><Instagram size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em] opacity-55">Instagram</span><span className="mt-1 block text-lg">{personalInfo.instagram}</span></span></span>
+            <ArrowUpRight size={20} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"/>
+          </a> : <div className="flex min-h-16 items-center gap-4 border-b border-black/25 py-4 opacity-65"><Instagram size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em]">Instagram</span><span className="mt-1 block text-sm">Add your Instagram in Edit Personal Info</span></span></div>}
+
+          {personalInfo.email.trim() ? <a href={"mailto:" + personalInfo.email.trim()} className="group flex min-h-16 items-center justify-between gap-4 border-b border-black/25 py-4 transition hover:pl-2">
+            <span className="flex items-center gap-4"><Mail size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em] opacity-55">Email</span><span className="mt-1 block break-all text-lg">{personalInfo.email}</span></span></span>
+            <ArrowUpRight size={20} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"/>
+          </a> : <div className="flex min-h-16 items-center gap-4 border-b border-black/25 py-4 opacity-65"><Mail size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em]">Email</span><span className="mt-1 block text-sm">Add your email in Edit Personal Info</span></span></div>}
+
+          {personalInfo.phone.trim() ? <a href={"tel:" + personalInfo.phone.replace(/[^+\\d]/g, "")} className="group flex min-h-16 items-center justify-between gap-4 border-b border-black/25 py-4 transition hover:pl-2">
+            <span className="flex items-center gap-4"><Phone size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em] opacity-55">Contact Number</span><span className="mt-1 block text-lg">{personalInfo.phone}</span></span></span>
+            <ArrowUpRight size={20} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"/>
+          </a> : <div className="flex min-h-16 items-center gap-4 border-b border-black/25 py-4 opacity-65"><Phone size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em]">Contact Number</span><span className="mt-1 block text-sm">Add your number in Edit Personal Info</span></span></div>}
+        </div>
+      </div>
+
+      <div className="relative z-10 mt-8 flex justify-end border-t border-black/15 pt-5">
+        <button onClick={() => setPersonalInfoEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/40 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+          <Pencil size={14}/> Edit Personal Info
+        </button>
+      </div>
+    </section>
 
     <footer data-cursor-section id="contact" className="footer-section bg-[var(--ink)] px-5 py-24 text-[var(--cream)] md:px-12 md:py-32"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">05 / Your turn</p><h2 className="footer-heading display mt-8 max-w-5xl">GOT A GOOD<br/>IDEA<span className="text-[var(--pink)]">?</span><br/>LET&apos;S MAKE IT.</h2><div className="mt-14 flex flex-col justify-between gap-12 border-t border-white/20 pt-8 md:flex-row md:items-end"><div><p className="max-w-sm text-white/55">Have a project, collaboration or just want to say hello? My inbox is open.</p><a href="mailto:your@email.com" className="display mt-5 inline-flex items-center gap-3 text-2xl md:text-3xl">Let&apos;s talk <MoveUpRight size={22}/></a></div><div className="flex gap-5"><a href="mailto:your@email.com" aria-label="Email" className="rounded-full border border-white/25 p-4 hover:bg-white hover:text-black"><Mail/></a></div></div><div className="footer-bottom mt-24 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 mono text-[9px] uppercase tracking-[.2em] text-white/35 md:flex-row"><span>© {new Date().getFullYear()} Jhonas Cabutin</span><span>Made with curiosity & good energy</span><a href="#" className="text-[var(--lime)]">Back to top ↑</a></div></footer>
 
@@ -906,6 +1053,18 @@ export default function Portfolio() {
           setAboutContent(saved);
         } catch {
           window.alert("Could not save the About section in this browser. Check available storage space and try again.");
+        }
+      }}
+    />}</AnimatePresence>
+    <AnimatePresence>{personalInfoEditorOpen && <PersonalInfoEditor
+      info={personalInfo}
+      onClose={() => setPersonalInfoEditorOpen(false)}
+      onSave={saved => {
+        try {
+          window.localStorage.setItem(PERSONAL_INFO_STORAGE_KEY, JSON.stringify(saved));
+          setPersonalInfo(saved);
+        } catch {
+          window.alert("Could not save personal information in this browser. Check available storage space and try again.");
         }
       }}
     />}</AnimatePresence>
