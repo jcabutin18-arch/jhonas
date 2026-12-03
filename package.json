@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "edit": "next dev --hostname 127.0.0.1"
   },
   "dependencies": {
     "framer-motion": "^12.23.0",
