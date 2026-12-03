@@ -462,11 +462,11 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       "  name: string;",
       "  media: MediaItem[];",
       "};"
-    ].join("\\n");
+    ].join("\n");
     const sourceWithCategoryGalleries = source.replace(
       "export type Project =",
-      categoryGalleryType + "\\n\\nexport type Project ="
-    ) + "\\n\\nexport const categoryGalleries: CategoryGallery[] = " + JSON.stringify(cleanCategoryGalleries, null, 2) + ";\\n";
+      categoryGalleryType + "\n\nexport type Project ="
+    ) + "\n\nexport const categoryGalleries: CategoryGallery[] = " + JSON.stringify(cleanCategoryGalleries, null, 2) + ";\n";
     const blob = new Blob([sourceWithCategoryGalleries], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
