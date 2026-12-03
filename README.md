@@ -33,6 +33,18 @@ npm start
 
 Open http://localhost:3000. This production preview has the edit controls hidden, just like the published site.
 
+## Export your final website content
+
+Before publishing a customized portfolio:
+
+1. Run the private editor locally with `npm run edit`.
+2. Save edits in the About, Experience, Skills, Personal Info and Project editors.
+3. Open **Edit Portfolio** and click **Export Final Website Pack**.
+4. The browser downloads a ZIP containing saved portfolio drafts plus original media files uploaded through the editor.
+5. Upload that ZIP to the ChatGPT conversation building this portfolio so the content and media can be transferred into the GitHub source before deployment.
+
+The ZIP does not publish the site automatically. Review the archive contents and commit the transferred source/media to GitHub; Vercel then deploys the committed production version.
+
 ## Important: browser edits are local drafts
 
 The visual editors currently save changes in your browser's local storage / IndexedDB. Those drafts are not automatically sent to GitHub or included in a Vercel deployment. Before publishing customized content, transfer the saved text and project data into the repository source, and add original media files to the public folders.
