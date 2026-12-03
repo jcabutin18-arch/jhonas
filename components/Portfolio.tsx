@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, X } from "lucide-react";
-import { categories, projects, type Project } from "@/data/projects";
+import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -62,12 +62,33 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
 }
 
 export default function Portfolio() {
+  const [portfolioProjects, setPortfolioProjects] = useState<Project[]>(projects);
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState<Project | null>(null);
   const [editor, setEditor] = useState(false);
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => projects.filter(p => (filter === "All" || p.category === filter) && (p.title + p.client + p.description).toLowerCase().includes(query.toLowerCase())), [filter,query]);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { items?: Project[] };
+        if (Array.isArray(saved.items)) setPortfolioProjects(saved.items);
+      }
+    } catch {
+      // Keep the published project data when browser storage is unavailable.
+    }
+  }, []);
+
+  const filterOptions = useMemo(
+    () => ["All", ...Array.from(new Set([...categories.slice(1), ...portfolioProjects.map(project => project.category)]))],
+    [portfolioProjects]
+  );
+  const visible = useMemo(
+    () => portfolioProjects.filter(p => (filter === "All" || p.category === filter) && (p.title + p.client + p.description).toLowerCase().includes(query.toLowerCase())),
+    [portfolioProjects, filter, query]
+  );
   return <main className="overflow-hidden">
     <Cursor/>
     <header className="absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-5 py-6 md:px-12 md:py-8">
@@ -92,7 +113,7 @@ export default function Portfolio() {
 
     <section id="work" className="px-5 py-24 md:px-12 md:py-36">
       <div className="mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">01 / Selected projects</p><h2 className="display mt-4 text-6xl md:text-8xl">THE GOOD<br/>STUFF<span className="text-[var(--orange)]">.</span></h2></div><p className="max-w-xs text-sm leading-relaxed opacity-60">A collection of visual stories, experiments and collaborations. A little bit of everything, made with intention.</p></div>
-      <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="media-scroll flex gap-2 overflow-x-auto pb-1">{categories.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
+      <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="media-scroll flex gap-2 overflow-x-auto pb-1">{filterOptions.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
       <motion.div layout className="grid gap-x-6 gap-y-14 md:grid-cols-2">{visible.map((p,i)=><ProjectCard key={p.id} project={p} index={i} onOpen={setSelected}/>)}</motion.div>
       {visible.length===0 && <p className="py-24 text-center opacity-50">No projects found. Try another search.</p>}
       <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} projects / selected and growing</p></div>
@@ -136,6 +157,6 @@ export default function Portfolio() {
 
     <button onClick={()=>setEditor(true)} className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1"><ImagePlus size={15}/> Edit portfolio</button>
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
-    <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)}/>}</AnimatePresence>
+    <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)} onSave={setPortfolioProjects}/>}</AnimatePresence>
   </main>;
 }
