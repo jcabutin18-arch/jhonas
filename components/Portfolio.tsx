@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, Flower2, Heart, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, Star, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, Flower2, Heart, ImagePlus, Mail, Menu, MoveUpRight, Pencil, Plus, Save, Sparkles, Star, Trash2, X } from "lucide-react";
 import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 import { getLocalMedia } from "@/lib/local-media";
@@ -97,6 +97,146 @@ function Cursor() {
   }, []);
 
   return <div className="cursor-dot" aria-hidden="true"/>;
+}
+
+type ExperienceItem = {
+  id: string;
+  role: string;
+  company: string;
+  description: string;
+};
+
+const EXPERIENCE_STORAGE_KEY = "jhonas-portfolio-experiences-v1";
+
+const defaultExperiences: ExperienceItem[] = [
+  {
+    id: "ap-creative",
+    role: "Multimedia Artist · Creative Studio",
+    company: "AP Creative",
+    description: "Created campaign assets, social content, short-form video edits, motion posters and studio materials for client projects."
+  },
+  {
+    id: "star-creatives",
+    role: "Multimedia Producer · Entertainment",
+    company: "Star Creatives / Star Cinema",
+    description: "Worked across graphic design, video editing and digital and print content production, supporting social media materials and creative campaigns."
+  },
+  {
+    id: "abscbn-news",
+    role: "Production Intern · News",
+    company: "ABS-CBN News",
+    description: "Contributed video content for Patrol ng Pilipino and TV Patrol, building hands-on experience in newsroom production and visual storytelling."
+  }
+];
+
+function ExperienceEditor({
+  experiences,
+  onClose,
+  onSave
+}: {
+  experiences: ExperienceItem[];
+  onClose: () => void;
+  onSave: (items: ExperienceItem[]) => void;
+}) {
+  const [draft, setDraft] = useState<ExperienceItem[]>(experiences.map(item => ({ ...item })));
+  const [notice, setNotice] = useState("Edit your role, organization and description. Add as many experiences as you need.");
+
+  const updateItem = (id: string, patch: Partial<ExperienceItem>) => {
+    setDraft(prev => prev.map(item => item.id === id ? { ...item, ...patch } : item));
+  };
+
+  const addItem = () => {
+    const id = "experience-" + Date.now();
+    setDraft(prev => [{
+      id,
+      role: "Role · Industry",
+      company: "Company / Organization",
+      description: "Describe your responsibilities, contributions and achievements."
+    }, ...prev]);
+    setNotice("New experience added. Fill in its details before saving.");
+  };
+
+  const removeItem = (id: string) => {
+    setDraft(prev => prev.filter(item => item.id !== id));
+    setNotice("Experience removed from this draft. Save changes to keep the update.");
+  };
+
+  const moveItem = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= draft.length) return;
+    setDraft(prev => {
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const save = () => {
+    const cleaned = draft.map(item => ({
+      ...item,
+      role: item.role.trim(),
+      company: item.company.trim(),
+      description: item.description.trim()
+    })).filter(item => item.role || item.company || item.description);
+
+    onSave(cleaned);
+    onClose();
+  };
+
+  return <motion.div className="fixed inset-0 z-[95] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/15 bg-[#171717]/95 px-5 py-4 backdrop-blur">
+      <div>
+        <p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">Experience editor</p>
+        <h2 className="display text-xl sm:text-2xl">Edit your journey</h2>
+      </div>
+      <button onClick={onClose} aria-label="Close experience editor" className="rounded-full border border-white/20 p-2"><X/></button>
+    </div>
+
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-9">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mono text-[10px] uppercase tracking-[.18em] text-white/40">{draft.length} experience entries</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/55">Add, edit, reorder or remove your work and internship experiences. These updates appear in the public Journey section.</p>
+        </div>
+        <button onClick={addItem} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black transition hover:bg-white">
+          <Plus size={15}/> Add Experience
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        {draft.map((item, index) => <section key={item.id} className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="mono text-[10px] uppercase tracking-widest text-[#D9FF3F]">Experience {String(index + 1).padStart(2, "0")}</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label="Move experience up" className="rounded-lg border border-white/15 p-2 text-white/75 disabled:opacity-25"><ArrowUp size={14}/></button>
+              <button onClick={() => moveItem(index, 1)} disabled={index === draft.length - 1} aria-label="Move experience down" className="rounded-lg border border-white/15 p-2 text-white/75 disabled:opacity-25"><ArrowDown size={14}/></button>
+              <button onClick={() => removeItem(item.id)} aria-label="Delete experience" className="rounded-lg border border-red-300/25 p-2 text-red-300 hover:bg-red-300/10"><Trash2 size={14}/></button>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs text-white/55">Role / Position
+              <input value={item.role} onChange={event => updateItem(item.id, { role: event.target.value })} placeholder="e.g. Multimedia Artist · Creative Studio" className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+            </label>
+            <label className="block text-xs text-white/55">Company / Organization
+              <input value={item.company} onChange={event => updateItem(item.id, { company: event.target.value })} placeholder="Company name" className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+            </label>
+            <label className="block text-xs text-white/55 sm:col-span-2">Description
+              <textarea value={item.description} onChange={event => updateItem(item.id, { description: event.target.value })} rows={3} placeholder="Describe your work, responsibilities and contributions..." className="mt-2 w-full resize-y rounded-lg bg-white/10 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+            </label>
+          </div>
+        </section>)}
+        {draft.length === 0 ? <div className="rounded-2xl border border-dashed border-white/20 p-12 text-center text-white/45">No experience entries yet. Use Add Experience to create your first one.</div> : null}
+      </div>
+
+      <div className="sticky bottom-0 mt-8 flex flex-col gap-3 border-t border-white/10 bg-[#171717]/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+        <p className="mono text-[10px] leading-relaxed text-white/45">{notice}</p>
+        <div className="flex shrink-0 gap-2">
+          <button onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-xs text-white/80 hover:bg-white/10">Cancel</button>
+          <button onClick={save} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white"><Save size={15}/> Save Experiences</button>
+        </div>
+      </div>
+    </div>
+  </motion.div>;
 }
 
 function ProjectCard({ project, index, onOpen }: { project: Project; index: number; onOpen: (p: Project) => void }) {
@@ -216,6 +356,8 @@ export default function Portfolio() {
     ...categories.filter(category => category !== "All"),
     ...projects.map(project => project.category)
   ])));
+  const [experiences, setExperiences] = useState<ExperienceItem[]>(defaultExperiences);
+  const [experienceEditorOpen, setExperienceEditorOpen] = useState(false);
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState<Project | null>(null);
   const [editor, setEditor] = useState(false);
@@ -224,6 +366,12 @@ export default function Portfolio() {
 
   useEffect(() => {
     try {
+      const experienceDraft = window.localStorage.getItem(EXPERIENCE_STORAGE_KEY);
+      if (experienceDraft) {
+        const parsedExperiences = JSON.parse(experienceDraft) as ExperienceItem[];
+        if (Array.isArray(parsedExperiences)) setExperiences(parsedExperiences);
+      }
+
       const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as { items?: Project[]; categoryNames?: string[]; categoryGalleries?: { name: string }[] };
@@ -335,22 +483,18 @@ export default function Portfolio() {
       <div className="mt-8 grid gap-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-12">
         <h2 className="section-heading display">THE<br/>JOURNEY<span className="text-[var(--orange)]">.</span></h2>
         <div className="divide-y divide-black/20">
-          <article className="py-7 first:pt-0">
-            <p className="mono text-[10px] uppercase tracking-widest opacity-45">Multimedia Artist · Creative Studio</p>
-            <h3 className="display mt-2 text-3xl">AP Creative</h3>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed opacity-65">Created campaign assets, social content, short-form video edits, motion posters and studio materials for client projects.</p>
-          </article>
-          <article className="py-7">
-            <p className="mono text-[10px] uppercase tracking-widest opacity-45">Multimedia Producer · Entertainment</p>
-            <h3 className="display mt-2 text-3xl">Star Creatives / Star Cinema</h3>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed opacity-65">Worked across graphic design, video editing and digital and print content production, supporting social media materials and creative campaigns.</p>
-          </article>
-          <article className="py-7">
-            <p className="mono text-[10px] uppercase tracking-widest opacity-45">Production Intern · News</p>
-            <h3 className="display mt-2 text-3xl">ABS-CBN News</h3>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed opacity-65">Contributed video content for Patrol ng Pilipino and TV Patrol, building hands-on experience in newsroom production and visual storytelling.</p>
-          </article>
+          {experiences.map((item, index) => <article key={item.id} className="py-7 first:pt-0">
+            <p className="mono text-[10px] uppercase tracking-widest opacity-45">{item.role}</p>
+            <h3 className="display mt-2 text-3xl">{item.company}</h3>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed opacity-65">{item.description}</p>
+          </article>)}
+          {experiences.length === 0 ? <p className="py-8 text-sm opacity-50">Add your experience entries to tell your creative journey.</p> : null}
         </div>
+      </div>
+      <div className="mt-8 flex justify-start border-t border-black/15 pt-5">
+        <button onClick={() => setExperienceEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+          <Pencil size={14}/> Edit Experience
+        </button>
       </div>
     </section>
 
@@ -364,6 +508,18 @@ export default function Portfolio() {
 
     <button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
+    <AnimatePresence>{experienceEditorOpen && <ExperienceEditor
+      experiences={experiences}
+      onClose={() => setExperienceEditorOpen(false)}
+      onSave={saved => {
+        try {
+          window.localStorage.setItem(EXPERIENCE_STORAGE_KEY, JSON.stringify(saved));
+          setExperiences(saved);
+        } catch {
+          window.alert("Could not save experiences in this browser. Check available storage space and try again.");
+        }
+      }}
+    />}</AnimatePresence>
     <AnimatePresence>{editor && <Editor onClose={()=>setEditor(false)} onSave={(savedProjects, savedCategories) => { setPortfolioProjects(savedProjects); setPortfolioCategories(savedCategories); }}/>}</AnimatePresence>
   </main>;
 }
