@@ -79,21 +79,97 @@ function ProjectCard({ project, index, onOpen }: { project: Project; index: numb
 }
 
 function ProjectModal({ project, onClose }: { project: Project; onClose: () => void }) {
+  const gallerySections = project.gallerySections && project.gallerySections.length > 0
+    ? project.gallerySections
+    : [{ id: project.id + "-main", title: "Main Gallery", media: project.media || [] }];
+
+  const [activeSectionId, setActiveSectionId] = useState(gallerySections[0]?.id || "");
   const [active, setActive] = useState(0);
-  const item = project.media[active];
-  const change = (n: number) => { if (project.media.length > 0) setActive((n + project.media.length) % project.media.length); };
+  const activeSection = gallerySections.find(section => section.id === activeSectionId) || gallerySections[0];
+  const sectionMedia = activeSection?.media || [];
+  const item = sectionMedia[active];
+
+  const change = (next: number) => {
+    if (sectionMedia.length > 0) setActive((next + sectionMedia.length) % sectionMedia.length);
+  };
+
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); if (e.key === "ArrowRight") change(active + 1); if (e.key === "ArrowLeft") change(active - 1); };
-    window.addEventListener("keydown", key); document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = ""; };
-  }, [active, onClose, project.media.length]);
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowRight") change(active + 1);
+      if (event.key === "ArrowLeft") change(active - 1);
+    };
+    window.addEventListener("keydown", key);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", key);
+      document.body.style.overflow = "";
+    };
+  }, [active, activeSectionId, onClose]);
+
+  const selectSection = (sectionId: string) => {
+    setActiveSectionId(sectionId);
+    setActive(0);
+  };
+
   return <motion.div className="project-modal fixed inset-0 z-[80] overflow-y-auto bg-[#202020] text-[var(--cream)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-    <div className="project-modal-header sticky top-0 z-10 flex items-center justify-between bg-[#202020]/90 px-5 py-4 backdrop-blur md:px-10"><span className="mono text-xs uppercase tracking-[.2em]">{project.client} / {project.year}</span><button onClick={onClose} className="flex items-center gap-2 text-sm">Close <X size={19}/></button></div>
+    <div className="project-modal-header sticky top-0 z-10 flex items-center justify-between bg-[#202020]/90 px-5 py-4 backdrop-blur md:px-10">
+      <span className="mono text-xs uppercase tracking-[.2em]">{project.client} / {project.year}</span>
+      <button onClick={onClose} className="flex items-center gap-2 text-sm">Close <X size={19}/></button>
+    </div>
+
     <div className="project-modal-content mx-auto max-w-7xl px-5 pb-20 md:px-10">
-      <div className="grid gap-8 py-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-10 lg:py-16"><div><p className="mono text-xs uppercase tracking-[.2em] text-[var(--lime)]">{project.category}</p><h2 className="display mt-5 text-5xl leading-[.95] md:text-7xl">{project.title}</h2><p className="mt-7 max-w-md text-base leading-relaxed text-white/65">{project.description}</p><div className="mt-8 flex flex-wrap gap-2">{project.role.map(r=><span key={r} className="rounded-full border border-white/20 px-3 py-2 text-xs">{r}</span>)}</div></div>
-      <div><div className="project-modal-media relative aspect-[4/3] overflow-hidden bg-white/10">{item ? <Media key={item.src} src={item.src} type={item.type} alt={item.alt} localAssetId={item.localAssetId} className="h-full w-full object-contain"/> : <div className="flex h-full items-center justify-center text-sm text-white/45">No media added to this project yet.</div>}</div>
-      <div className="mt-4 flex items-center justify-between"><span className="mono text-xs">{String(active+1).padStart(2,"0")} / {String(project.media.length).padStart(2,"0")}</span><div className="flex gap-2"><button onClick={()=>change(active-1)} className="rounded-full border border-white/30 p-3"><ArrowLeft size={17}/></button><button onClick={()=>change(active+1)} className="rounded-full border border-white/30 p-3"><ArrowRight size={17}/></button></div></div>
-      <div className="media-scroll mt-5 flex gap-3 overflow-x-auto">{project.media.map((m,i)=><button key={m.src} onClick={()=>setActive(i)} className={`h-16 w-24 shrink-0 overflow-hidden border-2 ${active===i?"border-[var(--lime)]":"border-transparent"}`}><Media src={m.src} type={m.type} alt={m.alt} localAssetId={m.localAssetId} className="h-full w-full object-cover"/></button>)}</div></div></div>
+      <div className="grid gap-8 py-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-10 lg:py-16">
+        <div>
+          <p className="mono text-xs uppercase tracking-[.2em] text-[var(--lime)]">{project.category}</p>
+          <h2 className="display mt-5 text-5xl leading-[.95] md:text-7xl">{project.title}</h2>
+          <p className="mt-7 max-w-md text-base leading-relaxed text-white/65">{project.description}</p>
+          <div className="mt-8 flex flex-wrap gap-2">{project.role.map(role => <span key={role} className="rounded-full border border-white/20 px-3 py-2 text-xs">{role}</span>)}</div>
+        </div>
+
+        <div className="min-w-0">
+          <p className="mono mb-3 text-[10px] uppercase tracking-[.2em] text-white/40">Project gallery sections</p>
+          <div className="media-scroll mb-5 flex gap-2 overflow-x-auto pb-2">
+            {gallerySections.map(section => <button
+              key={section.id}
+              onClick={() => selectSection(section.id)}
+              className={"shrink-0 rounded-full border px-4 py-2.5 text-xs transition " + (activeSection?.id === section.id ? "border-[var(--lime)] bg-[var(--lime)] text-black" : "border-white/20 text-white/75 hover:bg-white/10")}
+            >
+              {section.title} <span className="ml-1 opacity-60">({section.media.length})</span>
+            </button>)}
+          </div>
+
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="display min-w-0 truncate text-2xl">{activeSection?.title || "Gallery"}</h3>
+            <span className="mono shrink-0 text-[10px] uppercase tracking-widest text-white/40">{sectionMedia.length} items</span>
+          </div>
+
+          <div className="project-modal-media relative aspect-[4/3] overflow-hidden bg-white/10">
+            {item
+              ? <Media key={item.src} src={item.src} type={item.type} alt={item.alt} localAssetId={item.localAssetId} className="h-full w-full object-contain"/>
+              : <div className="flex h-full items-center justify-center text-sm text-white/45">No media in this section yet.</div>}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between">
+            <span className="mono text-xs">{String(sectionMedia.length ? active + 1 : 0).padStart(2, "0")} / {String(sectionMedia.length).padStart(2, "0")}</span>
+            <div className="flex gap-2">
+              <button onClick={() => change(active - 1)} disabled={sectionMedia.length <= 1} aria-label="Previous image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowLeft size={17}/></button>
+              <button onClick={() => change(active + 1)} disabled={sectionMedia.length <= 1} aria-label="Next image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowRight size={17}/></button>
+            </div>
+          </div>
+
+          <div className="media-scroll mt-5 flex gap-3 overflow-x-auto pb-2">
+            {sectionMedia.map((media, index) => <button
+              key={media.localAssetId || media.src}
+              onClick={() => setActive(index)}
+              aria-label={"Show media " + (index + 1)}
+              className={"h-16 w-24 shrink-0 overflow-hidden border-2 " + (active === index ? "border-[var(--lime)]" : "border-transparent")}
+            >
+              <Media src={media.src} type={media.type} alt={media.alt} localAssetId={media.localAssetId} className="h-full w-full object-cover"/>
+            </button>)}
+          </div>
+        </div>
+      </div>
     </div>
   </motion.div>;
 }
