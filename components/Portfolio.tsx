@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, X } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, Flower2, Heart, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, Star, X } from "lucide-react";
 import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
 import { getLocalMedia } from "@/lib/local-media";
@@ -136,16 +136,7 @@ export default function Portfolio() {
     </header>
     <AnimatePresence>{menu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="absolute left-0 right-0 top-20 z-40 overflow-hidden bg-[var(--cream)] px-6 md:hidden"><div className="flex flex-col gap-5 pb-8 mono text-sm uppercase">{["Work","About","Services","Contact"].map((x)=><a key={x} onClick={()=>setMenu(false)} href={`#${x==="Services"?"services":x.toLowerCase()}`}>{x}</a>)}</div></motion.nav>}</AnimatePresence>
 
-    <section id="bio" aria-label="Biography" className="relative z-10 bg-[var(--cream)] px-5 pb-14 pt-28 md:px-12 md:pb-16 md:pt-32">
-      <div className="mx-auto grid max-w-[1600px] gap-7 md:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)] md:items-end">
-        <p className="max-w-[780px] text-[clamp(1.45rem,2.15vw,2.25rem)] leading-[1.55] tracking-[-.025em]">
-          I’m Jhonas — a multimedia artist and creative designer turning ideas into visuals, motion and stories that connect.
-        </p>
-        <a href="#work" className="mono inline-flex items-center gap-3 text-xs uppercase tracking-widest md:justify-self-end">
-          Explore my work <ArrowDownRight size={18}/>
-        </a>
-      </div>
-    </section>
+    
 
     <section className="relative flex min-h-[780px] items-center px-5 pb-24 pt-24 md:min-h-screen md:px-12 md:pt-28">
       <div className="absolute right-[8%] top-[18%] hidden h-56 w-56 rounded-full bg-[var(--pink)] md:block"/><div className="float absolute right-[14%] top-[22%] hidden rotate-12 text-[var(--blue)] md:block"><Asterisk size={105} strokeWidth={1.4}/></div>
@@ -155,6 +146,43 @@ export default function Portfolio() {
       </div>
       <span className="mono absolute bottom-8 left-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:left-12">Scroll to explore ↓</span><span className="mono absolute bottom-8 right-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:right-12">Creative mind · Visual storyteller</span>
     </section>
+
+    <section id="bio" aria-label="Biography" className="relative isolate overflow-hidden bg-[#f0eadc] px-5 py-24 md:px-12 md:py-32">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="float absolute left-[7%] top-[17%] flex h-16 w-16 rotate-[-14deg] items-center justify-center rounded-full bg-[var(--pink)] text-[var(--blue)] md:left-[12%] md:h-24 md:w-24">
+          <Flower2 size={42} strokeWidth={1.7}/>
+        </div>
+        <div className="absolute left-[19%] top-[66%] hidden rotate-12 text-[var(--orange)] md:block">
+          <Asterisk size={54} strokeWidth={2.2}/>
+        </div>
+        <div className="float absolute right-[8%] top-[15%] flex h-14 w-14 rotate-[12deg] items-center justify-center rounded-2xl bg-[var(--lime)] text-[var(--green)] md:right-[13%] md:h-20 md:w-20">
+          <Heart size={36} strokeWidth={1.8}/>
+        </div>
+        <div className="absolute bottom-[13%] right-[21%] hidden -rotate-12 text-[var(--blue)] md:block">
+          <Sparkles size={48} strokeWidth={1.8}/>
+        </div>
+        <div className="absolute bottom-[17%] left-[10%] h-4 w-4 rounded-full bg-[var(--orange)] md:h-5 md:w-5"/>
+        <div className="absolute right-[7%] top-[63%] h-3 w-3 rounded-full bg-[var(--pink)] md:h-4 md:w-4"/>
+        <div className="absolute left-[29%] top-[12%] hidden text-[var(--blue)] md:block">
+          <Star size={22} fill="currentColor"/>
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center">
+        <p className="mono mb-7 flex items-center gap-3 text-[10px] uppercase tracking-[.25em] text-[var(--blue)]">
+          <span className="h-2 w-2 rounded-full bg-[var(--orange)]"/> A little about me
+          <span className="h-2 w-2 rounded-full bg-[var(--green)]"/>
+        </p>
+        <h2 className="display max-w-5xl text-[clamp(2rem,4.1vw,4.5rem)] leading-[1.12] tracking-[-.055em]">
+          I’m <span className="text-[var(--blue)]">Jhonas</span> — a multimedia artist and creative designer turning ideas into visuals, motion and stories that connect.
+        </h2>
+        <a href="#work" className="mono mt-9 inline-flex items-center gap-3 rounded-full border border-black/25 px-6 py-3 text-[10px] uppercase tracking-[.18em] transition hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+          Explore my work <ArrowDownRight size={16}/>
+        </a>
+      </div>
+    </section>
+
+
 
     <div className="overflow-hidden bg-[var(--lime)] py-4"><div className="marquee-track mono text-sm uppercase tracking-[.13em]">{Array.from({length:8},(_,i)=><span key={i} className="mx-6 flex items-center gap-6">DESIGN WITH PURPOSE <Asterisk size={18}/> STORIES IN MOTION <Asterisk size={18}/> VISUAL EXPERIMENTS <Asterisk size={18}/></span>)}</div></div>
 
