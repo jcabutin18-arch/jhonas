@@ -355,3 +355,7 @@ button, a {
     animation: none !important;
   }
 }
+
+.site-header > .site-logo { grid-column: 1; }
+.site-header > .site-nav { grid-column: 2; }
+.site-header > button { grid-column: 3; }
