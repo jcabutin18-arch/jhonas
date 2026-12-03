@@ -130,10 +130,10 @@ export const projects: Project[] = [
   }
 ];
 
+export const categories = ["All", "Campaign & Content", "Brand Campaign", "Digital Content", "Entertainment", "Creative Studio", "Brand Identity", "Campaign Design"];
+
 export const categoryGalleries: CategoryGallery[] = categories.slice(1).map(name => ({
   id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
   name,
   media: []
 }));
-
-export const categories = ["All", "Campaign & Content", "Brand Campaign", "Digital Content", "Entertainment", "Creative Studio", "Brand Identity", "Campaign Design"];
