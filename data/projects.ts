@@ -24,6 +24,10 @@ export type Project = {
   cover: string;
   coverType?: "image" | "video";
   coverLocalAssetId?: string;
+  coverFit?: "cover" | "contain";
+  coverScale?: number;
+  coverPositionX?: number;
+  coverPositionY?: number;
   featured?: boolean;
   color: string;
   role: string[];
