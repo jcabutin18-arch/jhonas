@@ -697,7 +697,7 @@ export default function Portfolio() {
       <div className="mt-20 flex flex-wrap gap-3 border-t border-black/15 pt-8">
         {toolTags.map((tag, index) => <span key={tag + index} className="rounded-full border border-black/20 px-4 py-2 text-xs">{tag}</span>)}
       </div>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex justify-start">
         <button onClick={() => setSkillsEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
           <Pencil size={14}/> Edit Skills
         </button>
