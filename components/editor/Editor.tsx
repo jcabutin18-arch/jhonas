@@ -18,6 +18,7 @@ type DraftGallerySection = Omit<GallerySection, "media"> & { media: EditorMedia[
 type DraftProject = Omit<Project, "media" | "gallerySections"> & {
   media: EditorMedia[];
   gallerySections: DraftGallerySection[];
+  coverPreviewSrc?: string;
 };
 function toDraftProject(project: Project): DraftProject {
   const sourceSections = project.gallerySections && project.gallerySections.length > 0
@@ -36,7 +37,17 @@ function toDraftProject(project: Project): DraftProject {
   };
 }
 
-function EditorMediaPreview({ media }: { media: EditorMedia }) {
+function EditorMediaPreview({
+  media,
+  fit = "contain",
+  position = "50% 50%",
+  scale = 1
+}: {
+  media: EditorMedia;
+  fit?: "cover" | "contain";
+  position?: string;
+  scale?: number;
+}) {
   const [displaySrc, setDisplaySrc] = useState<string | null>(media.previewSrc || (media.localAssetId ? null : media.src));
 
   useEffect(() => {
@@ -75,9 +86,16 @@ function EditorMediaPreview({ media }: { media: EditorMedia }) {
   }, [media.previewSrc, media.localAssetId, media.src]);
 
   if (displaySrc === null) return <div className="flex h-full items-center justify-center text-xs text-white/40">Loading saved media…</div>;
+  const mediaStyle = {
+    objectFit: fit,
+    objectPosition: position,
+    transform: `scale(${scale})`,
+    transformOrigin: "center"
+  } as const;
+
   return media.type === "video"
-    ? <video src={displaySrc} controls className="h-full w-full object-contain"/>
-    : <img src={displaySrc} alt={media.alt} className="h-full w-full object-contain"/>;
+    ? <video src={displaySrc} controls style={mediaStyle} className="h-full w-full"/>
+    : <img src={displaySrc} alt={media.alt} style={mediaStyle} className="h-full w-full"/>;
 }
 
 export default function Editor({ onClose, onSave }: { onClose: () => void; onSave: (savedProjects: Project[], savedCategories: string[]) => void }) {
@@ -158,8 +176,10 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       media: section.media.map(({ previewSrc, ...media }) => media)
     }));
 
+    const { coverPreviewSrc, ...savedProject } = project;
+
     return {
-      ...project,
+      ...savedProject,
       gallerySections: cleanSections,
       media: cleanSections.reduce((all, section) => all.concat(section.media), [] as MediaItem[])
     };
@@ -276,6 +296,55 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       coverLocalAssetId: firstImage?.localAssetId
     } : {});
     setNotice("Gallery section removed from this project.");
+  };
+
+  const addCoverPhoto = async (files: FileList | null) => {
+    if (!files || !current) return;
+    const file = Array.from(files).find(candidate => candidate.type.startsWith("image/"));
+    if (!file) {
+      setNotice("Choose an image file for the project cover.");
+      return;
+    }
+
+    setNotice("Saving cover photo…");
+    try {
+      const localAssetId = await saveLocalMedia(file);
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+      const path = "/images/" + current.id + "/cover/" + Date.now() + "-" + safeName;
+      const previewSrc = URL.createObjectURL(file);
+
+      updateCurrent({
+        cover: path,
+        coverType: "image",
+        coverLocalAssetId: localAssetId,
+        coverPreviewSrc: previewSrc,
+        coverFit: "cover",
+        coverScale: 1,
+        coverPositionX: 50,
+        coverPositionY: 50
+      });
+      setNotice("Cover photo added and stored in this browser. Adjust the crop below, then click Save Changes.");
+    } catch {
+      setNotice("Could not store this cover photo in your browser. Check available storage space and try again.");
+    }
+  };
+
+  const chooseGalleryCover = (src: string) => {
+    if (!current || !src) return;
+    const media = current.media.find(item => item.src === src && item.type === "image");
+    if (!media) return;
+
+    updateCurrent({
+      cover: media.src,
+      coverType: "image",
+      coverLocalAssetId: media.localAssetId,
+      coverPreviewSrc: media.previewSrc,
+      coverFit: current.coverFit || "cover",
+      coverScale: current.coverScale ?? 1,
+      coverPositionX: current.coverPositionX ?? 50,
+      coverPositionY: current.coverPositionY ?? 50
+    });
+    setNotice("Cover photo set from this project's gallery. Adjust the framing and click Save Changes.");
   };
 
   const addFiles = async (files: FileList | null, sectionId: string) => {
@@ -402,7 +471,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
         title: section.title,
         media: section.media.map(({ previewSrc, localAssetId, ...media }) => media)
       }));
-      const { coverLocalAssetId, ...withoutLocalCoverId } = project;
+      const { coverLocalAssetId, coverPreviewSrc, ...withoutLocalCoverId } = project;
 
       return {
         ...withoutLocalCoverId,
@@ -422,7 +491,11 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       "export const projects: Project[] = " + JSON.stringify(clean, null, 2) + ";\n\n" +
       "export const categories = " + JSON.stringify(["All", ...exportCategories]) + ";\n";
 
-    const blob = new Blob([source], { type: "text/typescript" });
+    const sourceWithCoverLayout = source.replace(
+      '  coverType?: "image" | "video";',
+      '  coverType?: "image" | "video";\\n  coverFit?: "cover" | "contain";\\n  coverScale?: number;\\n  coverPositionX?: number;\\n  coverPositionY?: number;'
+    );
+    const blob = new Blob([sourceWithCoverLayout], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -459,6 +532,83 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div><p className="mono text-[10px] uppercase tracking-widest text-white/45">Selected project</p><h3 className="display mt-2 text-4xl">{current.title}</h3></div>
           </div>
+
+          <section className="mt-6 rounded-2xl border border-[#D9FF3F]/25 bg-[#D9FF3F]/[.045] p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="mono text-[10px] uppercase tracking-[.18em] text-[#D9FF3F]">Project cover / headline photo</p>
+                <h4 className="display mt-2 text-2xl">Choose your cover image</h4>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/45">This is the large photo shown on the project card. Upload a new image or reuse one from this project’s gallery.</p>
+              </div>
+              <label className="editor-control inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black transition hover:bg-white">
+                <Upload size={15}/> Upload Cover Photo
+                <input type="file" accept="image/*" className="hidden" onChange={event => { addCoverPhoto(event.target.files); event.currentTarget.value = ""; }}/>
+              </label>
+            </div>
+
+            {current.media.some(media => media.type === "image") ? <label className="mt-4 block text-xs text-white/55">
+              Or choose an existing project image
+              <select
+                value={current.media.some(media => media.type === "image" && media.src === current.cover) ? current.cover : ""}
+                onChange={event => chooseGalleryCover(event.target.value)}
+                className="mt-2 w-full rounded-lg bg-[#303030] px-3 py-3 text-sm text-white outline-none"
+              >
+                <option value="">Keep uploaded cover photo</option>
+                {current.media.filter(media => media.type === "image").map(media => <option key={media.src} value={media.src}>{media.alt}</option>)}
+              </select>
+            </label> : null}
+
+            <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_.85fr]">
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <span className="mono text-[10px] uppercase tracking-widest text-white/45">Cover preview · 4:3 ratio</span>
+                  <span className="mono text-[10px] text-[#D9FF3F]">{current.coverFit === "contain" ? "FULL IMAGE" : "CROPPED COVER"}</span>
+                </div>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/15 bg-[#303030]">
+                  <EditorMediaPreview
+                    media={{
+                      src: current.cover,
+                      type: "image",
+                      alt: current.title + " cover photo",
+                      localAssetId: current.coverLocalAssetId,
+                      previewSrc: current.coverPreviewSrc
+                    }}
+                    fit={current.coverFit || "cover"}
+                    position={(current.coverPositionX ?? 50) + "% " + (current.coverPositionY ?? 50) + "%"}
+                    scale={current.coverScale ?? 1}
+                  />
+                  <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/65 px-3 py-1.5 mono text-[9px] uppercase tracking-widest text-white">Project card preview</span>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <label className="block text-xs text-white/55">Image fitting
+                  <select value={current.coverFit || "cover"} onChange={event => updateCurrent({ coverFit: event.target.value as "cover" | "contain" })} className="mt-2 w-full rounded-lg bg-[#303030] px-3 py-3 text-sm text-white outline-none">
+                    <option value="cover">Fill cover area (crop edges)</option>
+                    <option value="contain">Show full photo (no crop)</option>
+                  </select>
+                </label>
+
+                <label className="block text-xs text-white/55">
+                  Zoom <span className="float-right mono text-[#D9FF3F]">{Math.round((current.coverScale ?? 1) * 100)}%</span>
+                  <input type="range" min="100" max="200" step="5" value={Math.round((current.coverScale ?? 1) * 100)} onChange={event => updateCurrent({ coverScale: Number(event.target.value) / 100 })} className="mt-3 w-full accent-[#D9FF3F]"/>
+                </label>
+
+                <label className="block text-xs text-white/55">
+                  Horizontal position <span className="float-right mono text-[#D9FF3F]">{current.coverPositionX ?? 50}%</span>
+                  <input type="range" min="0" max="100" step="1" value={current.coverPositionX ?? 50} onChange={event => updateCurrent({ coverPositionX: Number(event.target.value) })} className="mt-3 w-full accent-[#D9FF3F]"/>
+                </label>
+
+                <label className="block text-xs text-white/55">
+                  Vertical position <span className="float-right mono text-[#D9FF3F]">{current.coverPositionY ?? 50}%</span>
+                  <input type="range" min="0" max="100" step="1" value={current.coverPositionY ?? 50} onChange={event => updateCurrent({ coverPositionY: Number(event.target.value) })} className="mt-3 w-full accent-[#D9FF3F]"/>
+                </label>
+
+                <button type="button" onClick={() => updateCurrent({ coverFit: "cover", coverScale: 1, coverPositionX: 50, coverPositionY: 50 })} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs text-white/80 transition hover:bg-white/10">Reset crop</button>
+              </div>
+            </div>
+            <p className="mt-4 text-[10px] leading-relaxed text-white/35">The selected image is stored in this browser for your private preview. To publish it, copy the original photo to the path shown in the exported project data (inside public/images), then commit it to GitHub.</p>
+          </section>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
             <label className="text-xs text-white/55">Project title<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
