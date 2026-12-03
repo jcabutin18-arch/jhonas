@@ -1,0 +1,1 @@
+Add optimized project images here. Suggested folders: al-qaysar, lobo, progroup, star-creatives, ap-creative, neon, oculto. Use descriptive file names and update data/projects.ts to match.
