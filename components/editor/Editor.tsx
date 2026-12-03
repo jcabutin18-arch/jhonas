@@ -1,21 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUp, Download, Plus, Trash2, Upload, X } from "lucide-react";
-import { projects as initialProjects, type Project, type MediaItem } from "@/data/projects";
+import { ArrowDown, ArrowUp, Download, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { PORTFOLIO_DRAFT_STORAGE_KEY, projects as initialProjects, type Project, type MediaItem } from "@/data/projects";
 
 type EditorMedia = MediaItem & { previewSrc?: string };
 type DraftProject = Omit<Project, "media"> & { media: EditorMedia[] };
 
-export default function Editor({ onClose }: { onClose: () => void }) {
+export default function Editor({ onClose, onSave }: { onClose: () => void; onSave: (savedProjects: Project[]) => void }) {
   const [items, setItems] = useState<DraftProject[]>(initialProjects.map(p => ({ ...p, media: p.media.map(m => ({ ...m })) })));
   const [active, setActive] = useState(initialProjects[0]?.id || "");
   const [notice, setNotice] = useState("Local preview only. Export your project data and copy the original media files into the matching public folder.");
   const [title, setTitle] = useState("");
   const [client, setClient] = useState("");
   const [category, setCategory] = useState("Graphic Design");
+  const [storageReady, setStorageReady] = useState(false);
   const current = items.find(p => p.id === active);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { items?: DraftProject[]; active?: string };
+        if (Array.isArray(saved.items)) {
+          const restored = saved.items.map(project => ({
+            ...project,
+            media: Array.isArray(project.media)
+              ? project.media.map(({ previewSrc, ...media }) => media)
+              : []
+          }));
+          setItems(restored);
+          setActive(saved.active && restored.some(project => project.id === saved.active)
+            ? saved.active
+            : restored[0]?.id || "");
+          setNotice("Restored your saved draft from this browser. Select newly added files again to preview them; original files must still be copied into public/images or public/videos.");
+        }
+      }
+    } catch {
+      setNotice("The saved browser draft could not be read. You can still edit and export the current projects.");
+    } finally {
+      setStorageReady(true);
+    }
+  }, []);
+
+  const cleanProjects = () => items.map(project => ({
+    ...project,
+    media: project.media.map(({ previewSrc, ...media }) => media)
+  }));
+
+  const saveDraft = () => {
+    if (!storageReady) {
+      setNotice("Editor is still loading. Please try Save Changes again.");
+      return;
+    }
+    const cleaned = cleanProjects();
+    try {
+      window.localStorage.setItem(PORTFOLIO_DRAFT_STORAGE_KEY, JSON.stringify({
+        items: cleaned,
+        active
+      }));
+      onSave(cleaned);
+      setNotice("Saved! Your project details, ordering and media paths are saved in this browser and shown in this portfolio. Original image/video files are not uploaded to GitHub; use Export project data and copy the originals into the public folders to publish them.");
+    } catch {
+      setNotice("Could not save this draft in browser storage. Try removing large amounts of project data, then export your project data as a backup.");
+    }
+  };
 
   const updateCurrent = (patch: Partial<DraftProject>) => {
     setItems(prev => prev.map(p => p.id === active ? { ...p, ...patch } : p));
@@ -91,10 +141,7 @@ export default function Editor({ onClose }: { onClose: () => void }) {
   };
 
   const exportData = () => {
-    const clean = items.map(({ ...p }) => ({
-      ...p,
-      media: p.media.map(({ previewSrc, ...m }) => m)
-    }));
+    const clean = cleanProjects();
     const source = `export type MediaItem = {
   src: string;
   type: "image" | "video";
@@ -163,7 +210,13 @@ export const categories = ["All", ...Array.from(new Set(projects.map(project => 
             <div className="flex items-center justify-between gap-2 p-2"><span className="min-w-0 truncate text-[10px] text-white/55">{m.alt}</span><div className="flex shrink-0 gap-1"><button onClick={() => moveMedia(index,-1)} disabled={index===0} aria-label="Move media left" className="rounded border border-white/15 p-1.5 disabled:opacity-25"><ArrowUp size={12}/></button><button onClick={() => moveMedia(index,1)} disabled={index===current.media.length-1} aria-label="Move media right" className="rounded border border-white/15 p-1.5 disabled:opacity-25"><ArrowDown size={12}/></button><button onClick={() => removeMedia(index)} aria-label="Remove media" className="rounded border border-red-300/30 p-1.5 text-red-300"><Trash2 size={12}/></button></div></div>
           </div>)}</div>
         </div> : <div className="rounded-xl border border-dashed border-white/20 p-14 text-center text-white/45">Choose a project or create a new one.</div>}
-        <div className="mt-10 rounded-xl border border-[#D9FF3F]/30 bg-[#D9FF3F]/[.07] p-5"><p className="mono text-xs leading-relaxed text-[#D9FF3F]">{notice}</p><button onClick={exportData} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black"><Download size={15}/> Export project data</button></div>
+        <div className="mt-10 rounded-xl border border-[#D9FF3F]/30 bg-[#D9FF3F]/[.07] p-5">
+          <p className="mono text-xs leading-relaxed text-[#D9FF3F]">{notice}</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button onClick={saveDraft} disabled={!storageReady} className="inline-flex items-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black transition hover:bg-white disabled:cursor-wait disabled:opacity-50"><Save size={15}/> Save Changes</button>
+            <button onClick={exportData} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"><Download size={15}/> Export project data</button>
+          </div>
+        </div>
         <p className="mt-5 text-xs leading-relaxed text-white/40">This editor creates previews in your browser only. Because the portfolio has no backend or database, it cannot publish media or update GitHub from the live site. After export, copy originals from your computer to the suggested public paths, replace data/projects.ts with the export, then commit and push to GitHub.</p>
       </div>
     </div>
