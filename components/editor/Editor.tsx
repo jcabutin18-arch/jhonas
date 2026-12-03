@@ -456,10 +456,17 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       "export const projects: Project[] = " + JSON.stringify(clean, null, 2) + ";\n\n" +
       "export const categories = [\"All\", ...Array.from(new Set(projects.map(project => project.category)))];\n";
 
+    const categoryGalleryType = [
+      "export type CategoryGallery = {",
+      "  id: string;",
+      "  name: string;",
+      "  media: MediaItem[];",
+      "};"
+    ].join("\\n");
     const sourceWithCategoryGalleries = source.replace(
       "export type Project =",
-      "export type CategoryGallery = {\\n  id: string;\\n  name: string;\\n  media: MediaItem[];\\n};\\n\\nexport type Project ="
-    ) + "\\nexport const categoryGalleries: CategoryGallery[] = " + JSON.stringify(cleanCategoryGalleries, null, 2) + ";\\n";
+      categoryGalleryType + "\\n\\nexport type Project ="
+    ) + "\\n\\nexport const categoryGalleries: CategoryGallery[] = " + JSON.stringify(cleanCategoryGalleries, null, 2) + ";\\n";
     const blob = new Blob([sourceWithCategoryGalleries], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
