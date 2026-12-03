@@ -444,20 +444,30 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       };
     });
 
+    const cleanCategoryGalleries: CategoryGallery[] = categoryGalleryItems.map(gallery => ({
+      id: gallery.id,
+      name: gallery.name,
+      media: gallery.media.map(({ previewSrc, localAssetId, ...media }) => media)
+    }));
+
     const source = "export type MediaItem = {\n  src: string;\n  type: \"image\" | \"video\";\n  alt: string;\n  caption?: string;\n};\n\n" +
       "export type GallerySection = {\n  id: string;\n  title: string;\n  media: MediaItem[];\n};\n\n" +
       "export type Project = {\n  id: string;\n  title: string;\n  client: string;\n  category: string;\n  year: string;\n  description: string;\n  cover: string;\n  coverType?: \"image\" | \"video\";\n  featured?: boolean;\n  color: string;\n  role: string[];\n  media: MediaItem[];\n  gallerySections?: GallerySection[];\n};\n\n" +
       "export const projects: Project[] = " + JSON.stringify(clean, null, 2) + ";\n\n" +
       "export const categories = [\"All\", ...Array.from(new Set(projects.map(project => project.category)))];\n";
 
-    const blob = new Blob([source], { type: "text/typescript" });
+    const sourceWithCategoryGalleries = source.replace(
+      "export type Project =",
+      "export type CategoryGallery = {\\n  id: string;\\n  name: string;\\n  media: MediaItem[];\\n};\\n\\nexport type Project ="
+    ) + "\\nexport const categoryGalleries: CategoryGallery[] = " + JSON.stringify(cleanCategoryGalleries, null, 2) + ";\\n";
+    const blob = new Blob([sourceWithCategoryGalleries], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "projects.ts";
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice("Project data exported with all gallery sections. Copy each original media file into the matching public folder, then replace data/projects.ts with the exported file.");
+    setNotice("Project data and category image collections exported. Copy each original media file into the matching public folder, then replace data/projects.ts with the exported file.");
   };
 
   return <motion.div className="fixed inset-0 z-[90] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
