@@ -5,15 +5,48 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Camera, Clapperboard, Code2, ImagePlus, Mail, Menu, MoveUpRight, Sparkles, X } from "lucide-react";
 import { categories, PORTFOLIO_DRAFT_STORAGE_KEY, projects, type Project } from "@/data/projects";
 import Editor from "./editor/Editor";
+import { getLocalMedia } from "@/lib/local-media";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-function Media({ src, type, alt, className = "" }: { src: string; type: "image" | "video"; alt: string; className?: string }) {
+function Media({ src, type, alt, className = "", localAssetId }: { src: string; type: "image" | "video"; alt: string; className?: string; localAssetId?: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">Add media file to public folder</span></div>;
+  const [mediaSrc, setMediaSrc] = useState(src);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    setFailed(false);
+
+    if (!localAssetId) {
+      setMediaSrc(src);
+      return;
+    }
+
+    getLocalMedia(localAssetId)
+      .then(blob => {
+        if (cancelled) return;
+        if (blob) {
+          objectUrl = URL.createObjectURL(blob);
+          setMediaSrc(objectUrl);
+        } else {
+          setMediaSrc(src);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMediaSrc(src);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src, localAssetId]);
+
+  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">Re-add this file in the Portfolio Editor</span></div>;
   return type === "video"
-    ? <video className={className} src={src} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
-    : <img className={className} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
+    ? <video className={className} src={mediaSrc} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
+    : <img className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
 }
 
 function Cursor() {
@@ -30,7 +63,7 @@ function Cursor() {
 function ProjectCard({ project, index, onOpen }: { project: Project; index: number; onOpen: (p: Project) => void }) {
   return <motion.button layout initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} transition={{ duration: .65, delay: (index % 3) * .07, ease }} onClick={() => onOpen(project)} className="project-card group block w-full text-left">
     <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e2d3]" style={{ backgroundColor: project.color }}>
-      <Media src={project.cover} type={project.coverType || "image"} alt={project.title} className="h-full w-full object-cover"/>
+      <Media src={project.cover} type={project.coverType || "image"} alt={project.title} localAssetId={project.coverLocalAssetId || project.media.find(m => m.src === project.cover)?.localAssetId} className="h-full w-full object-cover"/>
       <span className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--cream)] transition-transform group-hover:rotate-45"><ArrowUpRight size={18}/></span>
       <span className="mono absolute bottom-4 left-4 rounded-full bg-[var(--cream)] px-3 py-1 text-[10px] uppercase tracking-widest">{project.category}</span>
     </div>
@@ -54,9 +87,9 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
     <div className="sticky top-0 z-10 flex items-center justify-between bg-[#202020]/90 px-5 py-4 backdrop-blur md:px-10"><span className="mono text-xs uppercase tracking-[.2em]">{project.client} / {project.year}</span><button onClick={onClose} className="flex items-center gap-2 text-sm">Close <X size={19}/></button></div>
     <div className="mx-auto max-w-7xl px-5 pb-20 md:px-10">
       <div className="grid gap-10 py-10 md:grid-cols-[.8fr_1.2fr] md:py-16"><div><p className="mono text-xs uppercase tracking-[.2em] text-[var(--lime)]">{project.category}</p><h2 className="display mt-5 text-5xl leading-[.95] md:text-7xl">{project.title}</h2><p className="mt-7 max-w-md text-base leading-relaxed text-white/65">{project.description}</p><div className="mt-8 flex flex-wrap gap-2">{project.role.map(r=><span key={r} className="rounded-full border border-white/20 px-3 py-2 text-xs">{r}</span>)}</div></div>
-      <div><div className="relative aspect-[4/3] overflow-hidden bg-white/10">{item ? <Media key={item.src} src={item.src} type={item.type} alt={item.alt} className="h-full w-full object-contain"/> : <div className="flex h-full items-center justify-center text-sm text-white/45">No media added to this project yet.</div>}</div>
+      <div><div className="relative aspect-[4/3] overflow-hidden bg-white/10">{item ? <Media key={item.src} src={item.src} type={item.type} alt={item.alt} localAssetId={item.localAssetId} className="h-full w-full object-contain"/> : <div className="flex h-full items-center justify-center text-sm text-white/45">No media added to this project yet.</div>}</div>
       <div className="mt-4 flex items-center justify-between"><span className="mono text-xs">{String(active+1).padStart(2,"0")} / {String(project.media.length).padStart(2,"0")}</span><div className="flex gap-2"><button onClick={()=>change(active-1)} className="rounded-full border border-white/30 p-3"><ArrowLeft size={17}/></button><button onClick={()=>change(active+1)} className="rounded-full border border-white/30 p-3"><ArrowRight size={17}/></button></div></div>
-      <div className="media-scroll mt-5 flex gap-3 overflow-x-auto">{project.media.map((m,i)=><button key={m.src} onClick={()=>setActive(i)} className={`h-16 w-24 shrink-0 overflow-hidden border-2 ${active===i?"border-[var(--lime)]":"border-transparent"}`}><Media src={m.src} type={m.type} alt={m.alt} className="h-full w-full object-cover"/></button>)}</div></div></div>
+      <div className="media-scroll mt-5 flex gap-3 overflow-x-auto">{project.media.map((m,i)=><button key={m.src} onClick={()=>setActive(i)} className={`h-16 w-24 shrink-0 overflow-hidden border-2 ${active===i?"border-[var(--lime)]":"border-transparent"}`}><Media src={m.src} type={m.type} alt={m.alt} localAssetId={m.localAssetId} className="h-full w-full object-cover"/></button>)}</div></div></div>
     </div>
   </motion.div>;
 }
