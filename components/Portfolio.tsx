@@ -859,11 +859,11 @@ export default function Portfolio() {
     <Cursor/>
     <header className="site-header absolute left-0 right-0 top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-4 py-5 sm:px-6 sm:py-6 lg:px-12 lg:py-8">
       <a href="#" className="site-logo display justify-self-start text-2xl font-extrabold tracking-tighter">jc<span className="text-[var(--blue)]">.</span></a>
-      <nav className="site-nav hidden items-center justify-self-center gap-6 xl:gap-9 lg:flex mono text-[11px] uppercase tracking-[.15em]"><a href="#work" className="hover:opacity-50">Work</a><a href="#about" className="hover:opacity-50">About</a><a href="#services" className="hover:opacity-50">What I do</a><a href="#contact" className="hover:opacity-50">Contact</a></nav>
+      <nav className="site-nav hidden items-center justify-self-center gap-6 xl:gap-9 lg:flex mono text-[11px] uppercase tracking-[.15em]"><a href="#work" className="hover:opacity-50">Work</a><a href="#about" className="hover:opacity-50">About</a><a href="#services" className="hover:opacity-50">What I do</a><a href="#personal-info" className="hover:opacity-50">Contact</a></nav>
       <button onClick={()=>setMenu(!menu)} className="editor-control justify-self-end rounded-full border border-black/20 p-2.5 lg:hidden" aria-label="Toggle navigation">{menu?<X/>:<Menu/>}</button>
       
     </header>
-    <AnimatePresence>{menu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="absolute left-0 right-0 top-[4.5rem] z-40 overflow-hidden border-b border-black/10 bg-[var(--cream)] px-5 lg:hidden"><div className="flex flex-col gap-5 pb-8 mono text-sm uppercase">{["Work","About","Services","Contact"].map((x)=><a key={x} onClick={()=>setMenu(false)} href={`#${x==="Services"?"services":x.toLowerCase()}`}>{x}</a>)}</div></motion.nav>}</AnimatePresence>
+    <AnimatePresence>{menu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="absolute left-0 right-0 top-[4.5rem] z-40 overflow-hidden border-b border-black/10 bg-[var(--cream)] px-5 lg:hidden"><div className="flex flex-col gap-5 pb-8 mono text-sm uppercase">{["Work","About","Services","Contact"].map((x)=><a key={x} onClick={()=>setMenu(false)} href={`#${x==="Services"?"services":x==="Contact"?"personal-info":x.toLowerCase()}`}>{x}</a>)}</div></motion.nav>}</AnimatePresence>
 
     
 
