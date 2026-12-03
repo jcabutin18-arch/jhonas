@@ -483,6 +483,57 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
           <button onClick={create} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#D9FF3F] px-4 py-2 text-xs font-bold text-black"><Plus size={14}/> Add project draft</button>
         </div>
 
+        <div className="mb-8 rounded-2xl border border-[#D9FF3F]/25 bg-[#D9FF3F]/[.045] p-4 sm:p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">Portfolio category galleries</p>
+              <h3 className="display mt-2 text-2xl">Images by category</h3>
+              <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/45">These image collections belong to the category filter tabs — Campaign &amp; Content, Brand Campaign, Digital Content, Entertainment, and more — not to an individual project.</p>
+            </div>
+            <div className="flex w-full gap-2 lg:max-w-sm">
+              <input value={newCategoryName} onChange={event => setNewCategoryName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") addCategory(); }} placeholder="New category name" className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/>
+              <button onClick={addCategory} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#D9FF3F] px-4 py-3 text-xs font-bold text-black"><Plus size={14}/> Add category</button>
+            </div>
+          </div>
+
+          <div className="media-scroll mt-5 flex gap-2 overflow-x-auto pb-2">
+            {categoryGalleryItems.map(gallery => <button key={gallery.id} onClick={() => setActiveCategoryGallery(gallery.id)} className={"shrink-0 rounded-full border px-4 py-2.5 text-xs transition " + (selectedCategoryGallery?.id === gallery.id ? "border-[#D9FF3F] bg-[#D9FF3F] text-black" : "border-white/20 text-white/75 hover:bg-white/10")}>
+              {gallery.name} <span className="ml-1 opacity-60">({gallery.media.length})</span>
+            </button>)}
+          </div>
+
+          {selectedCategoryGallery ? <div className="mt-5 border-t border-white/10 pt-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="mono text-[10px] uppercase tracking-widest text-white/40">Selected category</p>
+                <h4 className="display mt-2 text-2xl">{selectedCategoryGallery.name}</h4>
+              </div>
+              <label className="editor-control inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/20 px-4 py-3 text-xs hover:bg-white/10">
+                <Upload size={15}/> Add images / videos to this category
+                <input type="file" accept="image/*,video/mp4,video/webm" multiple className="hidden" onChange={event => { addCategoryFiles(event.target.files, selectedCategoryGallery.id); event.currentTarget.value = ""; }}/>
+              </label>
+            </div>
+
+            {selectedCategoryGallery.media.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-white/15 px-4 py-9 text-center">
+              <Upload size={22} className="mx-auto text-white/35"/>
+              <p className="mt-3 text-sm text-white/55">No category images yet.</p>
+              <p className="mt-1 text-xs text-white/35">Upload images here and they will appear when visitors select “{selectedCategoryGallery.name}” on your portfolio.</p>
+            </div> : <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {selectedCategoryGallery.media.map((media, index) => <div key={media.localAssetId || media.src} className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                <div className="aspect-[4/3] bg-black/30"><EditorMediaPreview media={media}/></div>
+                <div className="flex items-center justify-between gap-2 p-2">
+                  <span className="min-w-0 truncate text-[10px] text-white/55">{media.alt}</span>
+                  <div className="flex shrink-0 gap-1">
+                    <button onClick={() => moveCategoryMedia(selectedCategoryGallery.id, index, -1)} disabled={index === 0} aria-label="Move category media up" className="rounded border border-white/15 p-2 disabled:opacity-25"><ArrowUp size={12}/></button>
+                    <button onClick={() => moveCategoryMedia(selectedCategoryGallery.id, index, 1)} disabled={index === selectedCategoryGallery.media.length - 1} aria-label="Move category media down" className="rounded border border-white/15 p-2 disabled:opacity-25"><ArrowDown size={12}/></button>
+                    <button onClick={() => removeCategoryMedia(selectedCategoryGallery.id, index)} aria-label="Remove category media" className="rounded border border-red-300/30 p-2 text-red-300"><Trash2 size={12}/></button>
+                  </div>
+                </div>
+              </div>)}
+            </div>}
+          </div> : null}
+        </div>
+
         {current ? <div>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div><p className="mono text-[10px] uppercase tracking-widest text-white/45">Selected project</p><h3 className="display mt-2 text-4xl">{current.title}</h3></div>
@@ -554,7 +605,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
             <button onClick={exportData} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"><Download size={15}/> Export project data</button>
           </div>
         </div>
-        <p className="mt-5 text-xs leading-relaxed text-white/40">Each project can contain multiple named gallery sections. Save Changes stores project text, section names, gallery order and local media references in this browser. To publish the work, copy original media files to the suggested public paths, export the project data, then commit and push the files to GitHub.</p>
+        <p className="mt-5 text-xs leading-relaxed text-white/40">Use Portfolio category galleries to upload images directly into Campaign & Content, Brand Campaign, Digital Content, Entertainment, and other category tabs. Project galleries remain available for collections belonging to an individual project. Save Changes stores both types of galleries in this browser; publishing requires copying original media files into GitHub.</p>
       </div>
     </div>
   </motion.div>;
