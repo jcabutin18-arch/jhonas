@@ -124,5 +124,5 @@ export const projects: Project[] = [
   }
 ];
 
-export const categories = ["All", "Campaign & Content", "Brand Campaign", "Digital Content", "Entertainment", "Creative Studio", "Brand Identity", "Campaign Design"];
+export const categories = ["All", "Campaign & Content", "Brand Campaign", "Digital Content", "Entertainment", "Creative Studio", "Brand Identity", "Campaign Design", "Graphic Design", "MULTIMEDIA ARTIST"];
 
