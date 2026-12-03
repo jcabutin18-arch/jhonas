@@ -99,6 +99,111 @@ function Cursor() {
   return <div className="cursor-dot" aria-hidden="true"/>;
 }
 
+type AboutContent = {
+  eyebrow: string;
+  headlineFirst: string;
+  headlineSecond: string;
+  paragraphOne: string;
+  paragraphTwo: string;
+  background: string;
+  education: string;
+  mindset: string;
+};
+
+const ABOUT_STORAGE_KEY = "jhonas-portfolio-about-v1";
+
+const defaultAboutContent: AboutContent = {
+  eyebrow: "02 / A little about me",
+  headlineFirst: "CURIOUS BY NATURE.",
+  headlineSecond: "CREATIVE BY CHOICE.",
+  paragraphOne: "I’m Jhonas Cabutin, a multimedia artist and creative designer with a background in journalism. I enjoy bringing ideas to life through graphic design, video editing, motion graphics, photography and visual storytelling.",
+  paragraphTwo: "From shaping a campaign’s visual language to finding the right frame in an edit, I’m drawn to the details that make a story feel alive. I believe good creative work should be thoughtful, expressive and a little unexpected.",
+  background: "Journalism",
+  education: "BA Journalism · Cavite State University",
+  mindset: "Always creating"
+};
+
+function AboutEditor({
+  content,
+  onClose,
+  onSave
+}: {
+  content: AboutContent;
+  onClose: () => void;
+  onSave: (value: AboutContent) => void;
+}) {
+  const [draft, setDraft] = useState<AboutContent>({ ...content });
+
+  const update = (key: keyof AboutContent, value: string) => {
+    setDraft(prev => ({ ...prev, [key]: value }));
+  };
+
+  const save = () => {
+    const cleaned = Object.fromEntries(
+      Object.entries(draft).map(([key, value]) => [key, value.trim()])
+    ) as AboutContent;
+    onSave(cleaned);
+    onClose();
+  };
+
+  return <motion.div className="fixed inset-0 z-[97] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/15 bg-[#171717]/95 px-5 py-4 backdrop-blur">
+      <div>
+        <p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">About section editor</p>
+        <h2 className="display text-xl sm:text-2xl">Edit your introduction</h2>
+      </div>
+      <button onClick={onClose} aria-label="Close about editor" className="rounded-full border border-white/20 p-2"><X/></button>
+    </div>
+
+    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <p className="mono mb-4 text-[10px] uppercase tracking-widest text-[#D9FF3F]">Section heading</p>
+        <label className="block text-xs text-white/55">Small section label
+          <input value={draft.eyebrow} onChange={event => update("eyebrow", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs text-white/55">Headline — first line
+            <input value={draft.headlineFirst} onChange={event => update("headlineFirst", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+          </label>
+          <label className="block text-xs text-white/55">Headline — highlighted line
+            <input value={draft.headlineSecond} onChange={event => update("headlineSecond", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+          </label>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <p className="mono mb-4 text-[10px] uppercase tracking-widest text-[#D9FF3F]">Biography</p>
+        <label className="block text-xs text-white/55">Main introduction
+          <textarea value={draft.paragraphOne} onChange={event => update("paragraphOne", event.target.value)} rows={4} className="mt-2 w-full resize-y rounded-lg bg-white/10 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+        <label className="mt-4 block text-xs text-white/55">Additional paragraph
+          <textarea value={draft.paragraphTwo} onChange={event => update("paragraphTwo", event.target.value)} rows={4} className="mt-2 w-full resize-y rounded-lg bg-white/10 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+        </label>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <p className="mono mb-4 text-[10px] uppercase tracking-widest text-[#D9FF3F]">Quick facts</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="block text-xs text-white/55">Background
+            <input value={draft.background} onChange={event => update("background", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+          </label>
+          <label className="block text-xs text-white/55">Education
+            <input value={draft.education} onChange={event => update("education", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+          </label>
+          <label className="block text-xs text-white/55">Mindset
+            <input value={draft.mindset} onChange={event => update("mindset", event.target.value)} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+          </label>
+        </div>
+      </section>
+
+      <div className="sticky bottom-0 flex flex-col gap-3 border-t border-white/10 bg-[#171717]/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end">
+        <button onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-xs text-white/80 hover:bg-white/10">Cancel</button>
+        <button onClick={save} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white"><Save size={15}/> Save About Section</button>
+      </div>
+    </div>
+  </motion.div>;
+}
+
 type ExperienceItem = {
   id: string;
   role: string;
@@ -569,6 +674,8 @@ export default function Portfolio() {
   ])));
   const [experiences, setExperiences] = useState<ExperienceItem[]>(defaultExperiences);
   const [experienceEditorOpen, setExperienceEditorOpen] = useState(false);
+  const [aboutContent, setAboutContent] = useState<AboutContent>(defaultAboutContent);
+  const [aboutEditorOpen, setAboutEditorOpen] = useState(false);
   const [toolkitServices, setToolkitServices] = useState<ToolkitService[]>(defaultToolkitServices);
   const [toolTags, setToolTags] = useState<string[]>(defaultToolTags);
   const [skillsEditorOpen, setSkillsEditorOpen] = useState(false);
@@ -580,6 +687,14 @@ export default function Portfolio() {
 
   useEffect(() => {
     try {
+      const aboutDraft = window.localStorage.getItem(ABOUT_STORAGE_KEY);
+      if (aboutDraft) {
+        const parsedAbout = JSON.parse(aboutDraft) as AboutContent;
+        if (parsedAbout && typeof parsedAbout === "object") {
+          setAboutContent({ ...defaultAboutContent, ...parsedAbout });
+        }
+      }
+
       const experienceDraft = window.localStorage.getItem(EXPERIENCE_STORAGE_KEY);
       if (experienceDraft) {
         const parsedExperiences = JSON.parse(experienceDraft) as ExperienceItem[];
@@ -695,8 +810,36 @@ export default function Portfolio() {
       <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} projects / selected and growing</p></div>
     </section>
 
-    <section data-cursor-section id="about" className="bg-[var(--blue)] px-5 py-24 text-white md:px-12 md:py-36">
-      <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:gap-14"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">02 / A little about me</p><div className="float mt-12 inline-flex h-36 w-36 items-center justify-center rounded-full bg-[var(--orange)] text-[var(--ink)]"><Sparkles size={64} strokeWidth={1.2}/></div></div><div><h2 className="section-heading display leading-[.98]">CURIOUS BY NATURE.<br/><span className="text-[var(--lime)]">CREATIVE BY CHOICE.</span></h2><p className="mt-10 max-w-2xl text-xl leading-relaxed text-white/80">I’m Jhonas Cabutin, a multimedia artist and creative designer with a background in journalism. I enjoy bringing ideas to life through graphic design, video editing, motion graphics, photography and visual storytelling.</p><p className="mt-6 max-w-2xl leading-relaxed text-white/65">From shaping a campaign’s visual language to finding the right frame in an edit, I’m drawn to the details that make a story feel alive. I believe good creative work should be thoughtful, expressive and a little unexpected.</p><div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/25 pt-7 md:grid-cols-3"><div><p className="mono text-xs text-[var(--lime)]">BACKGROUND</p><p className="mt-2">Journalism</p></div><div><p className="mono text-xs text-[var(--lime)]">EDUCATION</p><p className="mt-2">BA Journalism · Cavite State University</p></div><div><p className="mono text-xs text-[var(--lime)]">MINDSET</p><p className="mt-2">Always creating</p></div></div></div></div>
+    <section data-cursor-section id="about" className="relative isolate overflow-hidden bg-[var(--blue)] px-5 py-24 text-white md:px-12 md:py-36">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="about-floating-icon absolute left-[17%] top-[48%] hidden text-[var(--lime)] lg:block">
+          <Star size={58} strokeWidth={1.5}/>
+        </div>
+        <div className="about-floating-dot absolute left-[31%] top-[72%] hidden h-3 w-3 rounded-full bg-[var(--orange)] lg:block"/>
+      </div>
+      <div className="relative z-10 grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:gap-14">
+        <div>
+          <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">{aboutContent.eyebrow}</p>
+          <div className="float mt-12 inline-flex h-36 w-36 items-center justify-center rounded-full bg-[var(--orange)] text-[var(--ink)]">
+            <Sparkles size={64} strokeWidth={1.2}/>
+          </div>
+        </div>
+        <div>
+          <h2 className="section-heading display leading-[.98]">{aboutContent.headlineFirst}<br/><span className="text-[var(--lime)]">{aboutContent.headlineSecond}</span></h2>
+          <p className="mt-10 max-w-2xl text-xl leading-relaxed text-white/80">{aboutContent.paragraphOne}</p>
+          <p className="mt-6 max-w-2xl leading-relaxed text-white/65">{aboutContent.paragraphTwo}</p>
+          <div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/25 pt-7 md:grid-cols-3">
+            <div><p className="mono text-xs text-[var(--lime)]">BACKGROUND</p><p className="mt-2">{aboutContent.background}</p></div>
+            <div><p className="mono text-xs text-[var(--lime)]">EDUCATION</p><p className="mt-2">{aboutContent.education}</p></div>
+            <div><p className="mono text-xs text-[var(--lime)]">MINDSET</p><p className="mt-2">{aboutContent.mindset}</p></div>
+          </div>
+        </div>
+      </div>
+      <div className="relative z-10 mt-8 flex justify-start border-t border-white/15 pt-5">
+        <button onClick={() => setAboutEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-white hover:text-[var(--blue)]">
+          <Pencil size={14}/> Edit About
+        </button>
+      </div>
     </section>
 
     <section data-cursor-section id="experience" className="bg-[#f0eadc] px-5 py-24 md:px-12 md:py-32">
@@ -754,6 +897,18 @@ export default function Portfolio() {
 
     <button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
+    <AnimatePresence>{aboutEditorOpen && <AboutEditor
+      content={aboutContent}
+      onClose={() => setAboutEditorOpen(false)}
+      onSave={saved => {
+        try {
+          window.localStorage.setItem(ABOUT_STORAGE_KEY, JSON.stringify(saved));
+          setAboutContent(saved);
+        } catch {
+          window.alert("Could not save the About section in this browser. Check available storage space and try again.");
+        }
+      }}
+    />}</AnimatePresence>
     <AnimatePresence>{experienceEditorOpen && <ExperienceEditor
       experiences={experiences}
       onClose={() => setExperienceEditorOpen(false)}
