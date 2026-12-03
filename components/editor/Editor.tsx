@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import JSZip from "jszip";
 import { ArrowDown, ArrowUp, Check, Download, Pencil, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import {
   PORTFOLIO_DRAFT_STORAGE_KEY,
@@ -11,7 +12,7 @@ import {
   type Project,
   type MediaItem
 } from "@/data/projects";
-import { getLocalMedia, saveLocalMedia } from "@/lib/local-media";
+import { getAllLocalMedia, getLocalMedia, saveLocalMedia } from "@/lib/local-media";
 
 type EditorMedia = MediaItem & { previewSrc?: string };
 type DraftGallerySection = Omit<GallerySection, "media"> & { media: EditorMedia[] };
@@ -112,6 +113,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
   const [client, setClient] = useState("");
   const [category, setCategory] = useState("Graphic Design");
   const [storageReady, setStorageReady] = useState(false);
+  const [exportingWebsitePack, setExportingWebsitePack] = useState(false);
   const current = items.find(project => project.id === active);
 
   useEffect(() => {
@@ -505,6 +507,175 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
     setNotice("Project data and category image collections exported. Copy each original media file into the matching public folder, then replace data/projects.ts with the exported file.");
   };
 
+  const exportFinalWebsitePack = async () => {
+    if (!storageReady || exportingWebsitePack) return;
+    setExportingWebsitePack(true);
+
+    try {
+      // Save the current project editor state before taking the browser snapshot.
+      const cleanedProjects = cleanProjects();
+      const cleanedCategories = Array.from(new Set([
+        ...categoryNames.map(name => name.trim()).filter(Boolean),
+        ...cleanedProjects.map(project => project.category.trim()).filter(Boolean)
+      ]));
+
+      const currentPortfolioDraft = {
+        items: cleanedProjects,
+        active,
+        categoryNames: cleanedCategories
+      };
+      window.localStorage.setItem(PORTFOLIO_DRAFT_STORAGE_KEY, JSON.stringify(currentPortfolioDraft));
+
+      // Include every Jhonas portfolio draft saved by the independent section editors.
+      const browserDrafts: Record<string, unknown> = {};
+      for (let index = 0; index < window.localStorage.length; index += 1) {
+        const key = window.localStorage.key(index);
+        if (!key || !key.startsWith("jhonas-portfolio-")) continue;
+        const raw = window.localStorage.getItem(key);
+        if (raw === null) continue;
+        try {
+          browserDrafts[key] = JSON.parse(raw);
+        } catch {
+          browserDrafts[key] = raw;
+        }
+      }
+
+      const assetReferences = new Map<string, { src?: string; name?: string; type?: string }>();
+      const visitDraft = (value: unknown) => {
+        if (Array.isArray(value)) {
+          value.forEach(visitDraft);
+          return;
+        }
+        if (!value || typeof value !== "object") return;
+
+        const record = value as Record<string, unknown>;
+        if (typeof record.localAssetId === "string") {
+          assetReferences.set(record.localAssetId, {
+            src: typeof record.src === "string" ? record.src : undefined,
+            name: typeof record.alt === "string" ? record.alt : undefined,
+            type: typeof record.type === "string" ? record.type : undefined
+          });
+        }
+        if (typeof record.coverLocalAssetId === "string") {
+          assetReferences.set(record.coverLocalAssetId, {
+            src: typeof record.cover === "string" ? record.cover : undefined,
+            name: typeof record.title === "string" ? record.title + "-cover" : "project-cover",
+            type: "image"
+          });
+        }
+        Object.values(record).forEach(visitDraft);
+      };
+      Object.values(browserDrafts).forEach(visitDraft);
+
+      const localAssets = await getAllLocalMedia();
+      const zip = new JSZip();
+      const mediaManifest: Array<{
+        id: string;
+        zipPath: string;
+        publicPath: string;
+        originalName: string;
+        contentType: string;
+        size: number;
+        referencedInDraft: boolean;
+      }> = [];
+
+      const extensionFrom = (blob: Blob, name?: string) => {
+        const match = name?.match(/\.([a-z0-9]{2,8})$/i);
+        if (match) return match[1].toLowerCase();
+        const mime = blob.type.toLowerCase();
+        const mimeMap: Record<string, string> = {
+          "image/jpeg": "jpg",
+          "image/png": "png",
+          "image/webp": "webp",
+          "image/gif": "gif",
+          "image/svg+xml": "svg",
+          "video/mp4": "mp4",
+          "video/webm": "webm",
+          "video/quicktime": "mov"
+        };
+        return mimeMap[mime] || "bin";
+      };
+
+      for (const asset of localAssets) {
+        const reference = assetReferences.get(asset.id);
+        const originalName = reference?.name || asset.id;
+        const extension = extensionFrom(asset.blob, originalName);
+        const suggestedPath = reference?.src && /^\/(images|videos)\//.test(reference.src)
+          ? reference.src.replace(/^\/+/, "")
+          : "uploads/local-media/" + asset.id + "." + extension;
+        const zipPath = "website/public/" + suggestedPath;
+
+        zip.file(zipPath, asset.blob);
+        mediaManifest.push({
+          id: asset.id,
+          zipPath,
+          publicPath: "/" + suggestedPath,
+          originalName,
+          contentType: asset.blob.type || "application/octet-stream",
+          size: asset.blob.size,
+          referencedInDraft: Boolean(reference)
+        });
+      }
+
+      const projectExport = {
+        projects: cleanedProjects,
+        categories: ["All", ...cleanedCategories]
+      };
+
+      zip.file("website-content.json", JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        exportFormat: "jhonas-portfolio-final-pack-v1",
+        projectData: projectExport,
+        browserDrafts,
+        mediaManifest
+      }, null, 2));
+
+      zip.file("MEDIA-AND-PUBLISHING-GUIDE.txt", [
+        "JHONAS CABUTIN — FINAL WEBSITE CONTENT PACK",
+        "",
+        "This archive contains browser-saved portfolio text, project/category drafts, and original media uploads stored by the local editor.",
+        "",
+        "FILES:",
+        "- website-content.json: About, Experience, Skills, Personal Info, projects, categories and other saved portfolio drafts.",
+        "- website/public/: original uploaded media arranged using the suggested public folder paths.",
+        "",
+        "NEXT STEP:",
+        "Upload this ZIP back to the ChatGPT conversation where the portfolio is being built. The content and media can then be transferred into the GitHub repository before deploying to Vercel.",
+        "",
+        "IMPORTANT:",
+        "This archive does not publish anything by itself. Review the content and media before making the final production deployment."
+      ].join("\n"));
+
+      setNotice("Preparing your complete website pack… " + localAssets.length + " original media file(s) found.");
+      const archive = await zip.generateAsync(
+        { type: "blob", compression: "STORE" },
+        metadata => setNotice("Creating website pack… " + Math.round(metadata.percent) + "%")
+      );
+
+      const url = URL.createObjectURL(archive);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "jhonas-final-website-pack-" + new Date().toISOString().slice(0, 10) + ".zip";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      const missingCount = Array.from(assetReferences.keys()).filter(id => !localAssets.some(asset => asset.id === id)).length;
+      setNotice(
+        "Website pack exported successfully. Included " + Object.keys(browserDrafts).length +
+        " saved section draft(s) and " + localAssets.length + " original media file(s)." +
+        (missingCount ? " Warning: " + missingCount + " referenced media file(s) were not found in local storage." : "") +
+        " Upload this ZIP here so the saved content can be transferred into GitHub."
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown export error.";
+      setNotice("Could not export the final website pack: " + message);
+    } finally {
+      setExportingWebsitePack(false);
+    }
+  };
+
   return <motion.div className="fixed inset-0 z-[90] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/15 bg-[#171717]/95 px-5 py-4 backdrop-blur">
       <div><p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">Local editor / no CMS</p><h2 className="display text-xl">Portfolio studio</h2></div>
@@ -741,9 +912,12 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
           <div className="mt-4 flex flex-wrap gap-3">
             <button onClick={saveDraft} disabled={!storageReady} className="inline-flex items-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black transition hover:bg-white disabled:cursor-wait disabled:opacity-50"><Save size={15}/> Save Changes</button>
             <button onClick={exportData} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"><Download size={15}/> Export project data</button>
+            <button onClick={exportFinalWebsitePack} disabled={!storageReady || exportingWebsitePack} className="inline-flex items-center gap-2 rounded-full border border-[#D9FF3F]/60 px-5 py-3 text-xs font-semibold text-[#D9FF3F] transition hover:bg-[#D9FF3F]/10 disabled:cursor-wait disabled:opacity-50">
+              <Download size={15}/> {exportingWebsitePack ? "Preparing website pack…" : "Export Final Website Pack"}
+            </button>
           </div>
         </div>
-        <p className="mt-5 text-xs leading-relaxed text-white/40">Choose a category for the selected project or use Edit Categories to add, rename, and remove category labels. Each project appears under its chosen category and in All. Project gallery sections remain available below.</p>
+        <p className="mt-5 text-xs leading-relaxed text-white/40">Before exporting, save your About, Experience, Skills, and Personal Info edits in their own editors, then click Save Changes here. Export Final Website Pack collects those browser drafts and original media so they can be transferred into GitHub.</p>
       </div>
     </div>
   </motion.div>;
