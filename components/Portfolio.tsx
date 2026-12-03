@@ -1026,7 +1026,7 @@ export default function Portfolio() {
             <ArrowUpRight size={20} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"/>
           </a> : <div className="flex min-h-16 items-center gap-4 border-b border-black/25 py-4 opacity-65"><Mail size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em]">Email</span><span className="mt-1 block text-sm">Add your email in Edit Personal Info</span></span></div>}
 
-          {personalInfo.phone.trim() ? <a href={"tel:" + personalInfo.phone.replace(/[^+\\d]/g, "")} className="group flex min-h-16 items-center justify-between gap-4 border-b border-black/25 py-4 transition hover:pl-2">
+          {personalInfo.phone.trim() ? <a href={"tel:" + personalInfo.phone.replace(/[^+0-9]/g, "")} className="group flex min-h-16 items-center justify-between gap-4 border-b border-black/25 py-4 transition hover:pl-2">
             <span className="flex items-center gap-4"><Phone size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em] opacity-55">Contact Number</span><span className="mt-1 block text-lg">{personalInfo.phone}</span></span></span>
             <ArrowUpRight size={20} className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"/>
           </a> : <div className="flex min-h-16 items-center gap-4 border-b border-black/25 py-4 opacity-65"><Phone size={21}/><span><span className="mono block text-[9px] uppercase tracking-[.18em]">Contact Number</span><span className="mt-1 block text-sm">Add your number in Edit Personal Info</span></span></div>}
