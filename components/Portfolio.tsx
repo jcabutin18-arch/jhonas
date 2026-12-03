@@ -9,8 +9,6 @@ import { getLocalMedia } from "@/lib/local-media";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-// Editing controls stay available locally but are hidden in production.
-// Set NEXT_PUBLIC_ENABLE_PORTFOLIO_EDITOR=true only for a temporary editable deployment.
 // Editing controls are strictly local-development only.
 // Production builds always hide every editing button and editor overlay.
 const EDITING_ENABLED = process.env.NODE_ENV !== "production";
