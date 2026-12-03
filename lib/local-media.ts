@@ -52,3 +52,53 @@ export async function getLocalMedia(id: string): Promise<Blob | null> {
     database.close();
   }
 }
+
+
+export type LocalMediaAsset = {
+  id: string;
+  blob: Blob;
+};
+
+/**
+ * Returns every original image/video uploaded through the browser editor.
+ * Assets are stored in IndexedDB so they survive page refreshes.
+ */
+export async function getAllLocalMedia(): Promise<LocalMediaAsset[]> {
+  const database = await openMediaDatabase();
+
+  try {
+    return await new Promise<LocalMediaAsset[]>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const store = transaction.objectStore(STORE_NAME);
+      const keysRequest = store.getAllKeys();
+      const valuesRequest = store.getAll();
+
+      let keys: IDBValidKey[] | null = null;
+      let values: Blob[] | null = null;
+
+      const finish = () => {
+        if (!keys || !values) return;
+        resolve(keys.map((key, index) => ({
+          id: String(key),
+          blob: values?.[index] ?? new Blob()
+        })));
+      };
+
+      keysRequest.onsuccess = () => {
+        keys = keysRequest.result;
+        finish();
+      };
+      valuesRequest.onsuccess = () => {
+        values = valuesRequest.result as Blob[];
+        finish();
+      };
+
+      keysRequest.onerror = () => reject(keysRequest.error ?? new Error("Could not read local media keys."));
+      valuesRequest.onerror = () => reject(valuesRequest.error ?? new Error("Could not read local media files."));
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not read local media storage."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Reading local media was cancelled."));
+    });
+  } finally {
+    database.close();
+  }
+}
