@@ -11,7 +11,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 function Media({ src, type, alt, className = "", localAssetId }: { src: string; type: "image" | "video"; alt: string; className?: string; localAssetId?: string }) {
   const [failed, setFailed] = useState(false);
-  const [mediaSrc, setMediaSrc] = useState(src);
+  const [mediaSrc, setMediaSrc] = useState<string | null>(localAssetId ? null : src);
 
   useEffect(() => {
     let cancelled = false;
@@ -23,6 +23,9 @@ function Media({ src, type, alt, className = "", localAssetId }: { src: string; 
       return;
     }
 
+    // Wait for the IndexedDB blob before setting an image source.
+    // This avoids an early 404 from the suggested public path.
+    setMediaSrc(null);
     getLocalMedia(localAssetId)
       .then(blob => {
         if (cancelled) return;
@@ -43,7 +46,8 @@ function Media({ src, type, alt, className = "", localAssetId }: { src: string; 
     };
   }, [src, localAssetId]);
 
-  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">Re-add this file in the Portfolio Editor</span></div>;
+  if (mediaSrc === null) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-2 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={24}/><span className="mono text-xs uppercase tracking-widest">Loading saved media…</span></div>;
+  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">This file is not stored in this browser. Re-upload it in the Portfolio Editor.</span></div>;
   return type === "video"
     ? <video className={className} src={mediaSrc} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
     : <img className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
