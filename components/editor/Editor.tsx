@@ -206,11 +206,14 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
   };
 
   const renameCategory = (oldName: string, value: string) => {
-    const nextName = value.trimStart();
-    if (!nextName.trim()) return;
+    const nextName = value.trim();
+    if (!nextName) {
+      setNotice("Category names cannot be empty.");
+      return;
+    }
     const duplicate = categoryNames.some(name =>
       name.toLowerCase() !== oldName.toLowerCase() &&
-      name.trim().toLowerCase() === nextName.trim().toLowerCase()
+      name.trim().toLowerCase() === nextName.toLowerCase()
     );
     if (duplicate) {
       setNotice("Another category already uses that name.");
@@ -222,13 +225,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
         ? { ...project, category: nextName }
         : project
     ));
-  };
-
-  const finishCategoryRename = (name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setCategoryNames(prev => prev.map(existing => existing === name ? trimmed : existing));
-    setItems(prev => prev.map(project => project.category === name ? { ...project, category: trimmed } : project));
+    setNotice("Category renamed to " + nextName + ". Projects assigned to it were updated too.");
   };
 
   const removeCategory = (name: string) => {
@@ -423,7 +420,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       "export type GallerySection = {\n  id: string;\n  title: string;\n  media: MediaItem[];\n};\n\n" +
       "export type Project = {\n  id: string;\n  title: string;\n  client: string;\n  category: string;\n  year: string;\n  description: string;\n  cover: string;\n  coverType?: \"image\" | \"video\";\n  featured?: boolean;\n  color: string;\n  role: string[];\n  media: MediaItem[];\n  gallerySections?: GallerySection[];\n};\n\n" +
       "export const projects: Project[] = " + JSON.stringify(clean, null, 2) + ";\n\n" +
-      "export const categories = " + JSON.stringify(["All", ...exportCategories]) + ";\\n";
+      "export const categories = " + JSON.stringify(["All", ...exportCategories]) + ";\n";
 
     const blob = new Blob([source], { type: "text/typescript" });
     const url = URL.createObjectURL(blob);
@@ -482,9 +479,8 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
                   return isEditingCategories ? <div key={categoryName} className="flex min-w-[220px] shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-white/[.04] p-2">
                     <input
                       aria-label={"Rename category " + categoryName}
-                      value={categoryName}
-                      onChange={event => renameCategory(categoryName, event.target.value)}
-                      onBlur={() => finishCategoryRename(categoryName)}
+                      defaultValue={categoryName}
+                      onBlur={event => renameCategory(categoryName, event.currentTarget.value)}
                       className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-white outline-none"
                     />
                     <button
@@ -597,7 +593,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
             <button onClick={exportData} className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"><Download size={15}/> Export project data</button>
           </div>
         </div>
-        <p className="mt-5 text-xs leading-relaxed text-white/40">Use Portfolio category galleries to upload images directly into Campaign & Content, Brand Campaign, Digital Content, Entertainment, and other category tabs. Project galleries remain available for collections belonging to an individual project. Save Changes stores both types of galleries in this browser; publishing requires copying original media files into GitHub.</p>
+        <p className="mt-5 text-xs leading-relaxed text-white/40">Choose a category for the selected project or use Edit Categories to add, rename, and remove category labels. Each project appears under its chosen category and in All. Project gallery sections remain available below.</p>
       </div>
     </div>
   </motion.div>;
