@@ -57,11 +57,46 @@ function Cursor() {
   useEffect(() => {
     const el = document.querySelector<HTMLElement>(".cursor-dot");
     if (!el || window.matchMedia("(pointer: coarse)").matches) return;
-    const move = (e: MouseEvent) => { el.style.left = e.clientX + "px"; el.style.top = e.clientY + "px"; };
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
+
+    const getSection = (target: EventTarget | null) =>
+      target instanceof Element ? target.closest<HTMLElement>("[data-cursor-section]") : null;
+
+    const move = (event: PointerEvent) => {
+      el.style.left = event.clientX + "px";
+      el.style.top = event.clientY + "px";
+    };
+
+    const enter = (event: PointerEvent) => {
+      const nextSection = getSection(event.target);
+      const previousSection = getSection(event.relatedTarget);
+      if (nextSection && nextSection !== previousSection) {
+        el.classList.add("is-over-section");
+        // Restart the sparkle animation each time the pointer enters a new section.
+        el.classList.remove("sparkle-now");
+        void el.offsetWidth;
+        el.classList.add("sparkle-now");
+      }
+    };
+
+    const leave = (event: PointerEvent) => {
+      const previousSection = getSection(event.target);
+      const nextSection = getSection(event.relatedTarget);
+      if (previousSection && previousSection !== nextSection) {
+        el.classList.remove("is-over-section", "sparkle-now");
+      }
+    };
+
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerover", enter);
+    window.addEventListener("pointerout", leave);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerover", enter);
+      window.removeEventListener("pointerout", leave);
+    };
   }, []);
-  return <div className="cursor-dot" />;
+
+  return <div className="cursor-dot" aria-hidden="true"/>;
 }
 
 function ProjectCard({ project, index, onOpen }: { project: Project; index: number; onOpen: (p: Project) => void }) {
@@ -225,17 +260,17 @@ export default function Portfolio() {
   );
   return <main className="overflow-hidden">
     <Cursor/>
-    <header className="site-header absolute left-0 right-0 top-0 z-30 flex items-center justify-between px-4 py-5 sm:px-6 sm:py-6 lg:px-12 lg:py-8">
-      <a href="#" className="display text-2xl font-extrabold tracking-tighter">jc<span className="text-[var(--blue)]">.</span></a>
-      <nav className="hidden items-center gap-6 xl:gap-9 lg:flex mono text-[11px] uppercase tracking-[.15em]"><a href="#work" className="hover:opacity-50">Work</a><a href="#about" className="hover:opacity-50">About</a><a href="#services" className="hover:opacity-50">What I do</a><a href="#contact" className="hover:opacity-50">Contact</a></nav>
-      <button onClick={()=>setMenu(!menu)} className="editor-control rounded-full border border-black/20 p-2.5 lg:hidden" aria-label="Toggle navigation">{menu?<X/>:<Menu/>}</button>
-      <a href="#contact" className="mono hidden rounded-full bg-[var(--ink)] px-5 py-3 text-[10px] uppercase tracking-widest text-white lg:block">Let&apos;s talk <ArrowUpRight className="ml-2 inline" size={14}/></a>
+    <header className="site-header absolute left-0 right-0 top-0 z-30 grid grid-cols-[1fr_auto_1fr] items-center px-4 py-5 sm:px-6 sm:py-6 lg:px-12 lg:py-8">
+      <a href="#" className="site-logo display justify-self-start text-2xl font-extrabold tracking-tighter">jc<span className="text-[var(--blue)]">.</span></a>
+      <nav className="site-nav hidden items-center justify-self-center gap-6 xl:gap-9 lg:flex mono text-[11px] uppercase tracking-[.15em]"><a href="#work" className="hover:opacity-50">Work</a><a href="#about" className="hover:opacity-50">About</a><a href="#services" className="hover:opacity-50">What I do</a><a href="#contact" className="hover:opacity-50">Contact</a></nav>
+      <button onClick={()=>setMenu(!menu)} className="editor-control justify-self-end rounded-full border border-black/20 p-2.5 lg:hidden" aria-label="Toggle navigation">{menu?<X/>:<Menu/>}</button>
+      
     </header>
     <AnimatePresence>{menu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="absolute left-0 right-0 top-[4.5rem] z-40 overflow-hidden border-b border-black/10 bg-[var(--cream)] px-5 lg:hidden"><div className="flex flex-col gap-5 pb-8 mono text-sm uppercase">{["Work","About","Services","Contact"].map((x)=><a key={x} onClick={()=>setMenu(false)} href={`#${x==="Services"?"services":x.toLowerCase()}`}>{x}</a>)}</div></motion.nav>}</AnimatePresence>
 
     
 
-    <section className="hero-section relative flex items-center px-5 pb-24 pt-24 md:min-h-screen md:px-12 md:pt-28">
+    <section data-cursor-section className="hero-section relative flex items-center px-5 pb-24 pt-24 md:min-h-screen md:px-12 md:pt-28">
       <div className="absolute right-[8%] top-[18%] hidden h-56 w-56 rounded-full bg-[var(--pink)] md:block"/><div className="float absolute right-[14%] top-[22%] hidden rotate-12 text-[var(--blue)] md:block"><Asterisk size={105} strokeWidth={1.4}/></div>
       <div className="relative z-10 w-full">
         <motion.p initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:.7}} className="hero-kicker mono mb-8 flex items-center gap-3 text-[10px] uppercase tracking-[.24em]"><span className="h-2 w-2 rounded-full bg-[var(--green)]"/> Independent creative portfolio · Philippines</motion.p>
@@ -244,7 +279,7 @@ export default function Portfolio() {
       <span className="mono absolute bottom-8 left-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:left-12">Scroll to explore ↓</span><span className="mono absolute bottom-8 right-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:right-12">Creative mind · Visual storyteller</span>
     </section>
 
-    <section id="bio" aria-label="Biography" className="bio-section relative isolate overflow-hidden bg-[#f0eadc]">
+    <section data-cursor-section id="bio" aria-label="Biography" className="bio-section relative isolate overflow-hidden bg-[#f0eadc]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="bio-decor bio-decor-flower float absolute left-[7%] top-[17%] flex h-16 w-16 rotate-[-14deg] items-center justify-center rounded-full bg-[var(--pink)] text-[var(--blue)] md:left-[12%] md:h-24 md:w-24">
           <Flower2 size={42} strokeWidth={1.7}/>
@@ -283,7 +318,7 @@ export default function Portfolio() {
 
     <div className="overflow-hidden bg-[var(--lime)] py-4"><div className="marquee-track mono text-sm uppercase tracking-[.13em]">{Array.from({length:8},(_,i)=><span key={i} className="mx-6 flex items-center gap-6">DESIGN WITH PURPOSE <Asterisk size={18}/> STORIES IN MOTION <Asterisk size={18}/> VISUAL EXPERIMENTS <Asterisk size={18}/></span>)}</div></div>
 
-    <section id="work" className="px-5 py-24 md:px-12 md:py-36">
+    <section data-cursor-section id="work" className="px-5 py-24 md:px-12 md:py-36">
       <div className="mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">01 / Selected projects</p><h2 className="section-heading display mt-4">THE GOOD<br/>STUFF<span className="text-[var(--orange)]">.</span></h2></div><p className="max-w-xs text-sm leading-relaxed opacity-60">A collection of visual stories, experiments and collaborations. A little bit of everything, made with intention.</p></div>
       <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="media-scroll flex gap-2 overflow-x-auto pb-1">{filterOptions.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
       <motion.div layout className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:gap-x-6 lg:gap-y-14">{visible.map((p,i)=><ProjectCard key={p.id} project={p} index={i} onOpen={setSelected}/>)}</motion.div>
@@ -291,11 +326,11 @@ export default function Portfolio() {
       <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} projects / selected and growing</p></div>
     </section>
 
-    <section id="about" className="bg-[var(--blue)] px-5 py-24 text-white md:px-12 md:py-36">
+    <section data-cursor-section id="about" className="bg-[var(--blue)] px-5 py-24 text-white md:px-12 md:py-36">
       <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:gap-14"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">02 / A little about me</p><div className="float mt-12 inline-flex h-36 w-36 items-center justify-center rounded-full bg-[var(--orange)] text-[var(--ink)]"><Sparkles size={64} strokeWidth={1.2}/></div></div><div><h2 className="section-heading display leading-[.98]">CURIOUS BY NATURE.<br/><span className="text-[var(--lime)]">CREATIVE BY CHOICE.</span></h2><p className="mt-10 max-w-2xl text-xl leading-relaxed text-white/80">I’m Jhonas Cabutin, a multimedia artist and creative designer with a background in journalism. I enjoy bringing ideas to life through graphic design, video editing, motion graphics, photography and visual storytelling.</p><p className="mt-6 max-w-2xl leading-relaxed text-white/65">From shaping a campaign’s visual language to finding the right frame in an edit, I’m drawn to the details that make a story feel alive. I believe good creative work should be thoughtful, expressive and a little unexpected.</p><div className="mt-12 grid grid-cols-2 gap-6 border-t border-white/25 pt-7 md:grid-cols-3"><div><p className="mono text-xs text-[var(--lime)]">BACKGROUND</p><p className="mt-2">Journalism</p></div><div><p className="mono text-xs text-[var(--lime)]">EDUCATION</p><p className="mt-2">BA Journalism · Cavite State University</p></div><div><p className="mono text-xs text-[var(--lime)]">MINDSET</p><p className="mt-2">Always creating</p></div></div></div></div>
     </section>
 
-    <section id="experience" className="bg-[#f0eadc] px-5 py-24 md:px-12 md:py-32">
+    <section data-cursor-section id="experience" className="bg-[#f0eadc] px-5 py-24 md:px-12 md:py-32">
       <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">03 / Where I’ve been creating</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-12">
         <h2 className="section-heading display">THE<br/>JOURNEY<span className="text-[var(--orange)]">.</span></h2>
@@ -319,13 +354,13 @@ export default function Portfolio() {
       </div>
     </section>
 
-    <section id="services" className="px-5 py-24 md:px-12 md:py-36"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">04 / The creative toolkit</p><div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12"><h2 className="section-heading display">WHAT I<br/>BRING<span className="text-[var(--orange)]">.</span></h2><div className="divide-y divide-black/20">{[{n:"01",name:"Graphic & Layout Design",desc:"Campaigns, social content, print and digital layouts.",icon:Camera},{n:"02",name:"Video Editing",desc:"Short-form content, storytelling edits and visual pacing.",icon:Clapperboard},{n:"03",name:"Motion & Animation",desc:"Motion graphics, 2D/3D experiments and animated visuals.",icon:Sparkles},{n:"04",name:"Visual Storytelling",desc:"Photography, art direction and ideas shaped into stories.",icon:Code2}].map(s=><div key={s.n} className="group flex items-center gap-5 py-6"><span className="mono text-xs opacity-40">{s.n}</span><div className="flex-1"><h3 className="display text-2xl md:text-3xl">{s.name}</h3><p className="mt-1 text-sm opacity-55">{s.desc}</p></div><s.icon className="opacity-40 transition group-hover:-translate-y-1 group-hover:rotate-6 group-hover:opacity-100" size={25}/></div>)}</div></div>
+    <section data-cursor-section id="services" className="px-5 py-24 md:px-12 md:py-36"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">04 / The creative toolkit</p><div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12"><h2 className="section-heading display">WHAT I<br/>BRING<span className="text-[var(--orange)]">.</span></h2><div className="divide-y divide-black/20">{[{n:"01",name:"Graphic & Layout Design",desc:"Campaigns, social content, print and digital layouts.",icon:Camera},{n:"02",name:"Video Editing",desc:"Short-form content, storytelling edits and visual pacing.",icon:Clapperboard},{n:"03",name:"Motion & Animation",desc:"Motion graphics, 2D/3D experiments and animated visuals.",icon:Sparkles},{n:"04",name:"Visual Storytelling",desc:"Photography, art direction and ideas shaped into stories.",icon:Code2}].map(s=><div key={s.n} className="group flex items-center gap-5 py-6"><span className="mono text-xs opacity-40">{s.n}</span><div className="flex-1"><h3 className="display text-2xl md:text-3xl">{s.name}</h3><p className="mt-1 text-sm opacity-55">{s.desc}</p></div><s.icon className="opacity-40 transition group-hover:-translate-y-1 group-hover:rotate-6 group-hover:opacity-100" size={25}/></div>)}</div></div>
       <div className="mt-20 flex flex-wrap gap-3 border-t border-black/15 pt-8">{["Adobe Photoshop","Illustrator","After Effects","DaVinci Resolve","Blender","2D / 3D","Motion Graphics","Creative Direction"].map(x=><span key={x} className="rounded-full border border-black/20 px-4 py-2 text-xs">{x}</span>)}</div>
     </section>
 
-    <section className="bg-[var(--orange)] px-5 py-20 md:px-12 md:py-28"><div className="grid gap-8 md:grid-cols-2 md:items-center"><div><p className="mono text-[10px] uppercase tracking-[.2em]">A process, not a formula</p><h2 className="display mt-5 text-6xl md:text-8xl">THINK.<br/>MAKE.<br/>REFINE.</h2></div><div className="max-w-md md:ml-auto"><p className="text-xl leading-relaxed">Start with a question. Explore the possibilities. Make something, pull it apart, and make it better. The best ideas often happen somewhere in the middle.</p><div className="mt-10 flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-full border border-black"><ArrowDownRight/></span><span className="mono text-xs uppercase tracking-widest">Curiosity keeps things moving</span></div></div></div></section>
+    <section data-cursor-section className="bg-[var(--orange)] px-5 py-20 md:px-12 md:py-28"><div className="grid gap-8 md:grid-cols-2 md:items-center"><div><p className="mono text-[10px] uppercase tracking-[.2em]">A process, not a formula</p><h2 className="display mt-5 text-6xl md:text-8xl">THINK.<br/>MAKE.<br/>REFINE.</h2></div><div className="max-w-md md:ml-auto"><p className="text-xl leading-relaxed">Start with a question. Explore the possibilities. Make something, pull it apart, and make it better. The best ideas often happen somewhere in the middle.</p><div className="mt-10 flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-full border border-black"><ArrowDownRight/></span><span className="mono text-xs uppercase tracking-widest">Curiosity keeps things moving</span></div></div></div></section>
 
-    <footer id="contact" className="footer-section bg-[var(--ink)] px-5 py-24 text-[var(--cream)] md:px-12 md:py-32"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">05 / Your turn</p><h2 className="footer-heading display mt-8 max-w-5xl">GOT A GOOD<br/>IDEA<span className="text-[var(--pink)]">?</span><br/>LET&apos;S MAKE IT.</h2><div className="mt-14 flex flex-col justify-between gap-12 border-t border-white/20 pt-8 md:flex-row md:items-end"><div><p className="max-w-sm text-white/55">Have a project, collaboration or just want to say hello? My inbox is open.</p><a href="mailto:your@email.com" className="display mt-5 inline-flex items-center gap-3 text-2xl md:text-3xl">Let&apos;s talk <MoveUpRight size={22}/></a></div><div className="flex gap-5"><a href="mailto:your@email.com" aria-label="Email" className="rounded-full border border-white/25 p-4 hover:bg-white hover:text-black"><Mail/></a></div></div><div className="footer-bottom mt-24 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 mono text-[9px] uppercase tracking-[.2em] text-white/35 md:flex-row"><span>© {new Date().getFullYear()} Jhonas Cabutin</span><span>Made with curiosity & good energy</span><a href="#" className="text-[var(--lime)]">Back to top ↑</a></div></footer>
+    <footer data-cursor-section id="contact" className="footer-section bg-[var(--ink)] px-5 py-24 text-[var(--cream)] md:px-12 md:py-32"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">05 / Your turn</p><h2 className="footer-heading display mt-8 max-w-5xl">GOT A GOOD<br/>IDEA<span className="text-[var(--pink)]">?</span><br/>LET&apos;S MAKE IT.</h2><div className="mt-14 flex flex-col justify-between gap-12 border-t border-white/20 pt-8 md:flex-row md:items-end"><div><p className="max-w-sm text-white/55">Have a project, collaboration or just want to say hello? My inbox is open.</p><a href="mailto:your@email.com" className="display mt-5 inline-flex items-center gap-3 text-2xl md:text-3xl">Let&apos;s talk <MoveUpRight size={22}/></a></div><div className="flex gap-5"><a href="mailto:your@email.com" aria-label="Email" className="rounded-full border border-white/25 p-4 hover:bg-white hover:text-black"><Mail/></a></div></div><div className="footer-bottom mt-24 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 mono text-[9px] uppercase tracking-[.2em] text-white/35 md:flex-row"><span>© {new Date().getFullYear()} Jhonas Cabutin</span><span>Made with curiosity & good energy</span><a href="#" className="text-[var(--lime)]">Back to top ↑</a></div></footer>
 
     <button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>
     <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
