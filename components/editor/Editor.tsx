@@ -4,9 +4,53 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowUp, Download, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { PORTFOLIO_DRAFT_STORAGE_KEY, projects as initialProjects, type Project, type MediaItem } from "@/data/projects";
+import { getLocalMedia, saveLocalMedia } from "@/lib/local-media";
 
 type EditorMedia = MediaItem & { previewSrc?: string };
+
 type DraftProject = Omit<Project, "media"> & { media: EditorMedia[] };
+
+function EditorMediaPreview({ media }: { media: EditorMedia }) {
+  const [displaySrc, setDisplaySrc] = useState(media.previewSrc || media.src);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | undefined;
+
+    if (media.previewSrc) {
+      setDisplaySrc(media.previewSrc);
+      return;
+    }
+
+    if (!media.localAssetId) {
+      setDisplaySrc(media.src);
+      return;
+    }
+
+    getLocalMedia(media.localAssetId)
+      .then(blob => {
+        if (cancelled) return;
+        if (blob) {
+          objectUrl = URL.createObjectURL(blob);
+          setDisplaySrc(objectUrl);
+        } else {
+          setDisplaySrc(media.src);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDisplaySrc(media.src);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [media.previewSrc, media.localAssetId, media.src]);
+
+  return media.type === "video"
+    ? <video src={displaySrc} controls className="h-full w-full object-contain"/>
+    : <img src={displaySrc} alt={media.alt} className="h-full w-full object-contain"/>;
+}
 
 export default function Editor({ onClose, onSave }: { onClose: () => void; onSave: (savedProjects: Project[]) => void }) {
   const [items, setItems] = useState<DraftProject[]>(initialProjects.map(p => ({ ...p, media: p.media.map(m => ({ ...m })) })));
@@ -34,7 +78,7 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
           setActive(saved.active && restored.some(project => project.id === saved.active)
             ? saved.active
             : restored[0]?.id || "");
-          setNotice("Restored your saved draft from this browser. Select newly added files again to preview them; original files must still be copied into public/images or public/videos.");
+          setNotice("Restored your saved draft and locally stored media from this browser. Add original files to public/images or public/videos when you are ready to publish.");
         }
       }
     } catch {
@@ -71,24 +115,39 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
     setItems(prev => prev.map(p => p.id === active ? { ...p, ...patch } : p));
   };
 
-  const addFiles = (files: FileList | null) => {
+  const addFiles = async (files: FileList | null) => {
     if (!files || !current) return;
-    const added = Array.from(files).map((file, index) => {
-      const isVideo = file.type.startsWith("video/");
-      const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-      const path = `/${isVideo ? "videos" : "images"}/${current.id}/${Date.now()}-${index}-${safeName}`;
-      return {
-        media: { src: path, type: (isVideo ? "video" : "image") as "image" | "video", alt: file.name },
-        previewSrc: URL.createObjectURL(file)
-      };
-    });
-    const newMedia = added.map(x => ({ ...x.media, previewSrc: x.previewSrc }));
-    const firstImage = newMedia.find(m => m.type === "image");
-    updateCurrent({
-      media: [...current.media, ...newMedia],
-      ...(firstImage && current.media.length === 0 ? { cover: firstImage.src, coverType: "image" as const } : {})
-    });
-    setNotice("Preview added. The export includes the suggested file paths; copy each original file into the matching public/images or public/videos folder before publishing.");
+    const projectId = current.id;
+    setNotice("Saving selected media in this browser…");
+
+    try {
+      const added = await Promise.all(Array.from(files).map(async (file, index) => {
+        const isVideo = file.type.startsWith("video/");
+        const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+        const path = `/${isVideo ? "videos" : "images"}/${projectId}/${Date.now()}-${index}-${safeName}`;
+        const localAssetId = await saveLocalMedia(file);
+        return {
+          src: path,
+          type: (isVideo ? "video" : "image") as "image" | "video",
+          alt: file.name,
+          localAssetId,
+          previewSrc: URL.createObjectURL(file)
+        };
+      }));
+
+      const firstImage = added.find(media => media.type === "image");
+      setItems(prev => prev.map(project => project.id === projectId ? {
+        ...project,
+        media: [...project.media, ...added],
+        ...(firstImage && project.media.length === 0
+          ? { cover: firstImage.src, coverType: "image" as const, coverLocalAssetId: firstImage.localAssetId }
+          : {})
+      } : project));
+
+      setNotice("Media added and stored in this browser. It will remain visible after Save Changes and when you reopen this site in the same browser. Add the original files to the matching public folders when publishing to GitHub.");
+    } catch {
+      setNotice("The file could not be stored in this browser. Check available storage space, then try the upload again.");
+    }
   };
 
   const create = () => {
@@ -137,11 +196,22 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
     if (!current) return;
     const media = current.media.filter((_, i) => i !== index);
     const firstImage = media.find(m => m.type === "image");
-    updateCurrent({ media, ...(current.cover === current.media[index]?.src && firstImage ? { cover: firstImage.src, coverType: "image" as const } : {}) });
+    const removingCover = current.cover === current.media[index]?.src;
+    updateCurrent({
+      media,
+      ...(removingCover ? {
+        cover: firstImage?.src || "/images/replace-me/cover.webp",
+        coverType: firstImage ? "image" as const : undefined,
+        coverLocalAssetId: firstImage?.localAssetId
+      } : {})
+    });
   };
 
   const exportData = () => {
-    const clean = cleanProjects();
+    const clean = items.map(({ coverLocalAssetId, ...project }) => ({
+      ...project,
+      media: project.media.map(({ previewSrc, localAssetId, ...media }) => media)
+    }));
     const source = `export type MediaItem = {
   src: string;
   type: "image" | "video";
@@ -206,7 +276,7 @@ export const categories = ["All", ...Array.from(new Set(projects.map(project => 
           </div>
           <div className="mt-7 flex items-center justify-between"><p className="mono text-[10px] uppercase tracking-widest text-white/45">Media gallery · {current.media.length} items</p><p className="text-[10px] text-white/35">Use arrows to reorder</p></div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{current.media.map((m, index) => <div key={m.src} className="overflow-hidden rounded-lg border border-white/10 bg-white/5">
-            <div className="aspect-[4/3] bg-black/30">{m.type === "video" ? <video src={m.previewSrc || m.src} controls className="h-full w-full object-contain"/> : <img src={m.previewSrc || m.src} alt={m.alt} className="h-full w-full object-contain"/>}</div>
+            <div className="aspect-[4/3] bg-black/30"><EditorMediaPreview media={m}/></div>
             <div className="flex items-center justify-between gap-2 p-2"><span className="min-w-0 truncate text-[10px] text-white/55">{m.alt}</span><div className="flex shrink-0 gap-1"><button onClick={() => moveMedia(index,-1)} disabled={index===0} aria-label="Move media left" className="rounded border border-white/15 p-1.5 disabled:opacity-25"><ArrowUp size={12}/></button><button onClick={() => moveMedia(index,1)} disabled={index===current.media.length-1} aria-label="Move media right" className="rounded border border-white/15 p-1.5 disabled:opacity-25"><ArrowDown size={12}/></button><button onClick={() => removeMedia(index)} aria-label="Remove media" className="rounded border border-red-300/30 p-1.5 text-red-300"><Trash2 size={12}/></button></div></div>
           </div>)}</div>
         </div> : <div className="rounded-xl border border-dashed border-white/20 p-14 text-center text-white/45">Choose a project or create a new one.</div>}
