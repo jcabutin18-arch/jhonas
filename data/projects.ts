@@ -14,6 +14,12 @@ export type GallerySection = {
   media: MediaItem[];
 };
 
+export type CategoryGallery = {
+  id: string;
+  name: string;
+  media: MediaItem[];
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -123,5 +129,11 @@ export const projects: Project[] = [
     media: [{ src: "/images/oculto/cover.svg", type: "image", alt: "Oculto portfolio placeholder cover" }]
   }
 ];
+
+export const categoryGalleries: CategoryGallery[] = categories.slice(1).map(name => ({
+  id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+  name,
+  media: []
+}));
 
 export const categories = ["All", "Campaign & Content", "Brand Campaign", "Digital Content", "Entertainment", "Creative Studio", "Brand Identity", "Campaign Design"];
