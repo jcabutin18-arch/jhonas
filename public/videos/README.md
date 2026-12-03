@@ -1,0 +1,1 @@
+Add MP4 or WebM project videos here. Use descriptive project folders and update data/projects.ts to match. Keep video files optimized for web playback.
