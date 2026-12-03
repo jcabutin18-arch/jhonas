@@ -206,6 +206,71 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
     setItems(prev => prev.map(project => project.id === active ? { ...project, ...patch } : project));
   };
 
+  const addCategory = () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    const existing = categoryGalleryItems.find(gallery => gallery.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      setActiveCategoryGallery(existing.id);
+      setNotice("That category already exists. Its image collection is now selected.");
+      setNewCategoryName("");
+      return;
+    }
+    const gallery: DraftCategoryGallery = { id: makeCategoryId(name), name, media: [] };
+    setCategoryGalleryItems(prev => [...prev, gallery]);
+    setActiveCategoryGallery(gallery.id);
+    setNewCategoryName("");
+    setNotice("Category created. Upload images or videos into this category collection.");
+  };
+
+  const addCategoryFiles = async (files: FileList | null, galleryId: string) => {
+    if (!files) return;
+    const target = categoryGalleryItems.find(gallery => gallery.id === galleryId);
+    if (!target) return;
+    setNotice("Saving media to " + target.name + "…");
+    try {
+      const added = await Promise.all(Array.from(files).map(async (file, index) => {
+        const isVideo = file.type.startsWith("video/");
+        const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+        const folder = target.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+        const path = "/" + (isVideo ? "videos" : "images") + "/categories/" + folder + "/" + Date.now() + "-" + index + "-" + safeName;
+        const localAssetId = await saveLocalMedia(file);
+        return {
+          src: path,
+          type: (isVideo ? "video" : "image") as "image" | "video",
+          alt: file.name,
+          localAssetId,
+          previewSrc: URL.createObjectURL(file)
+        };
+      }));
+      setCategoryGalleryItems(prev => prev.map(gallery => gallery.id === galleryId
+        ? { ...gallery, media: [...gallery.media, ...added] }
+        : gallery
+      ));
+      setNotice(added.length + " file(s) added to " + target.name + ". Click Save Changes to keep this category collection.");
+    } catch {
+      setNotice("The category media could not be stored in this browser. Check available storage space and try again.");
+    }
+  };
+
+  const moveCategoryMedia = (galleryId: string, index: number, direction: -1 | 1) => {
+    setCategoryGalleryItems(prev => prev.map(gallery => {
+      if (gallery.id !== galleryId) return gallery;
+      const target = index + direction;
+      if (target < 0 || target >= gallery.media.length) return gallery;
+      const media = [...gallery.media];
+      [media[index], media[target]] = [media[target], media[index]];
+      return { ...gallery, media };
+    }));
+  };
+
+  const removeCategoryMedia = (galleryId: string, index: number) => {
+    setCategoryGalleryItems(prev => prev.map(gallery => gallery.id === galleryId
+      ? { ...gallery, media: gallery.media.filter((_, mediaIndex) => mediaIndex !== index) }
+      : gallery
+    ));
+  };
+
   const addSection = () => {
     if (!current) return;
     const sectionNumber = current.gallerySections.length + 1;
@@ -337,6 +402,9 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       gallerySections: [{ id: id + "-main", title: "Main Gallery", media: [] }]
     };
     setItems(prev => [project, ...prev]);
+    if (!categoryGalleryItems.some(gallery => gallery.name.toLowerCase() === project.category.toLowerCase())) {
+      setCategoryGalleryItems(prev => [...prev, { id: makeCategoryId(project.category), name: project.category, media: [] }]);
+    }
     setActive(id);
     setTitle("");
     setClient("");
