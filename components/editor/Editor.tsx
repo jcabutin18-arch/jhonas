@@ -559,7 +559,26 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
             <label className="text-xs text-white/55">Project title<input value={current.title} onChange={event => updateCurrent({ title: event.target.value })} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
             <label className="text-xs text-white/55">Client / brand<input value={current.client} onChange={event => updateCurrent({ client: event.target.value })} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
-            <label className="text-xs text-white/55">Category<input value={current.category} onChange={event => updateCurrent({ category: event.target.value })} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
+            <div className="sm:col-span-2">
+              <p className="text-xs text-white/55">Project section / Choose a category</p>
+              <p className="mt-1 text-xs text-white/35">Choose which portfolio tab this project belongs to. Each category has its own separate image collection.</p>
+              <div className="media-scroll mt-3 flex gap-2 overflow-x-auto pb-2">
+                {categoryGalleryItems.map(gallery => {
+                  const selected = current.category.toLowerCase() === gallery.name.toLowerCase();
+                  return <button
+                    key={gallery.id}
+                    type="button"
+                    onClick={() => updateCurrent({ category: gallery.name })}
+                    aria-pressed={selected}
+                    className={"min-w-[170px] shrink-0 rounded-xl border px-4 py-3 text-left transition " + (selected ? "border-[#D9FF3F] bg-[#D9FF3F] text-black" : "border-white/15 bg-white/[.04] text-white hover:border-white/40 hover:bg-white/[.08]")}
+                  >
+                    <span className="block text-sm font-semibold">{gallery.name}</span>
+                    <span className={"mt-1 block text-[10px] " + (selected ? "text-black/65" : "text-white/40")}>Separate image collection</span>
+                    <span className={"mt-2 block mono text-[9px] uppercase tracking-wider " + (selected ? "text-black/55" : "text-white/30")}>{gallery.media.length} media items</span>
+                  </button>;
+                })}
+              </div>
+            </div>
             <label className="text-xs text-white/55">Year<input value={current.year} onChange={event => updateCurrent({ year: event.target.value })} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
             <label className="text-xs text-white/55 sm:col-span-2">Description<textarea value={current.description} onChange={event => updateCurrent({ description: event.target.value })} rows={3} className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/></label>
           </div>
