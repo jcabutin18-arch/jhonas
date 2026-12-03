@@ -8,6 +8,12 @@ export type MediaItem = {
   localAssetId?: string;
 };
 
+export type GallerySection = {
+  id: string;
+  title: string;
+  media: MediaItem[];
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -22,6 +28,7 @@ export type Project = {
   color: string;
   role: string[];
   media: MediaItem[];
+  gallerySections?: GallerySection[];
 };
 
 // Replace the sample covers with your original project files.
