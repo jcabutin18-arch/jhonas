@@ -239,6 +239,173 @@ function ExperienceEditor({
   </motion.div>;
 }
 
+type ToolkitService = {
+  id: string;
+  name: string;
+  description: string;
+  icon: "camera" | "clapperboard" | "sparkles" | "code";
+};
+
+const TOOLKIT_STORAGE_KEY = "jhonas-portfolio-toolkit-v1";
+
+const defaultToolkitServices: ToolkitService[] = [
+  { id: "graphic-layout", name: "Graphic & Layout Design", description: "Campaigns, social content, print and digital layouts.", icon: "camera" },
+  { id: "video-editing", name: "Video Editing", description: "Short-form content, storytelling edits and visual pacing.", icon: "clapperboard" },
+  { id: "motion-animation", name: "Motion & Animation", description: "Motion graphics, 2D/3D experiments and animated visuals.", icon: "sparkles" },
+  { id: "visual-storytelling", name: "Visual Storytelling", description: "Photography, art direction and ideas shaped into stories.", icon: "code" }
+];
+
+const defaultToolTags = [
+  "Adobe Photoshop", "Illustrator", "After Effects", "DaVinci Resolve",
+  "Blender", "2D / 3D", "Motion Graphics", "Creative Direction"
+];
+
+const toolkitIcons = {
+  camera: Camera,
+  clapperboard: Clapperboard,
+  sparkles: Sparkles,
+  code: Code2
+};
+
+function SkillsEditor({
+  services,
+  tools,
+  onClose,
+  onSave
+}: {
+  services: ToolkitService[];
+  tools: string[];
+  onClose: () => void;
+  onSave: (nextServices: ToolkitService[], nextTools: string[]) => void;
+}) {
+  const [draftServices, setDraftServices] = useState(services.map(item => ({ ...item })));
+  const [draftTools, setDraftTools] = useState([...tools]);
+  const [newTool, setNewTool] = useState("");
+
+  const updateService = (id: string, patch: Partial<ToolkitService>) => {
+    setDraftServices(prev => prev.map(item => item.id === id ? { ...item, ...patch } : item));
+  };
+
+  const addService = () => {
+    setDraftServices(prev => [{
+      id: "toolkit-service-" + Date.now(),
+      name: "New Skill",
+      description: "Add a short description of this skill.",
+      icon: "sparkles"
+    }, ...prev]);
+  };
+
+  const removeService = (id: string) => setDraftServices(prev => prev.filter(item => item.id !== id));
+
+  const moveService = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= draftServices.length) return;
+    setDraftServices(prev => {
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const addTool = () => {
+    const value = newTool.trim();
+    if (!value) return;
+    if (draftTools.some(tool => tool.toLowerCase() === value.toLowerCase())) {
+      setNewTool("");
+      return;
+    }
+    setDraftTools(prev => [...prev, value]);
+    setNewTool("");
+  };
+
+  const save = () => {
+    const cleanServices = draftServices.map(item => ({
+      ...item,
+      name: item.name.trim(),
+      description: item.description.trim()
+    })).filter(item => item.name);
+
+    const cleanTools = Array.from(new Set(draftTools.map(tool => tool.trim()).filter(Boolean)));
+    onSave(cleanServices, cleanTools);
+    onClose();
+  };
+
+  return <motion.div className="fixed inset-0 z-[96] overflow-y-auto bg-[#171717] text-[#fff8e9]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/15 bg-[#171717]/95 px-5 py-4 backdrop-blur">
+      <div>
+        <p className="mono text-[10px] uppercase tracking-[.2em] text-[#D9FF3F]">Skills editor</p>
+        <h2 className="display text-xl sm:text-2xl">Edit your creative toolkit</h2>
+      </div>
+      <button onClick={onClose} aria-label="Close skills editor" className="rounded-full border border-white/20 p-2"><X/></button>
+    </div>
+
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-9">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mono text-[10px] uppercase tracking-[.18em] text-white/40">{draftServices.length} skill areas</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/55">Edit the four main skill rows and the software/tool tags displayed below them.</p>
+        </div>
+        <button onClick={addService} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white">
+          <Plus size={15}/> Add Skill Area
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        {draftServices.map((item, index) => <section key={item.id} className="rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="mono text-[10px] uppercase tracking-widest text-[#D9FF3F]">Skill Area {String(index + 1).padStart(2, "0")}</p>
+            <div className="flex items-center gap-2">
+              <button onClick={() => moveService(index, -1)} disabled={index === 0} aria-label="Move skill area up" className="rounded-lg border border-white/15 p-2 text-white/75 disabled:opacity-25"><ArrowUp size={14}/></button>
+              <button onClick={() => moveService(index, 1)} disabled={index === draftServices.length - 1} aria-label="Move skill area down" className="rounded-lg border border-white/15 p-2 text-white/75 disabled:opacity-25"><ArrowDown size={14}/></button>
+              <button onClick={() => removeService(item.id)} aria-label="Delete skill area" className="rounded-lg border border-red-300/25 p-2 text-red-300 hover:bg-red-300/10"><Trash2 size={14}/></button>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs text-white/55">Skill title
+              <input value={item.name} onChange={event => updateService(item.id, { name: event.target.value })} placeholder="e.g. Graphic Design" className="mt-2 w-full rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+            </label>
+            <label className="block text-xs text-white/55">Icon style
+              <select value={item.icon} onChange={event => updateService(item.id, { icon: event.target.value as ToolkitService["icon"] })} className="mt-2 w-full rounded-lg bg-[#303030] px-3 py-3 text-sm text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60">
+                <option value="camera">Camera</option>
+                <option value="clapperboard">Video</option>
+                <option value="sparkles">Sparkles</option>
+                <option value="code">Code</option>
+              </select>
+            </label>
+            <label className="block text-xs text-white/55 sm:col-span-2">Description
+              <textarea value={item.description} onChange={event => updateService(item.id, { description: event.target.value })} rows={2} placeholder="A short description of this skill area..." className="mt-2 w-full resize-y rounded-lg bg-white/10 px-3 py-3 text-sm leading-relaxed text-white outline-none focus:ring-2 focus:ring-[#D9FF3F]/60"/>
+            </label>
+          </div>
+        </section>)}
+        {draftServices.length === 0 ? <div className="rounded-2xl border border-dashed border-white/20 p-10 text-center text-white/45">No skill areas yet. Add one to start building your toolkit.</div> : null}
+      </div>
+
+      <section className="mt-10 rounded-2xl border border-white/10 bg-white/[.04] p-4 sm:p-5">
+        <div className="mb-4">
+          <p className="mono text-[10px] uppercase tracking-widest text-[#D9FF3F]">Software & tools</p>
+          <h3 className="display mt-2 text-2xl">Your tool tags</h3>
+          <p className="mt-1 text-xs text-white/45">These appear as small tags below the skill list.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {draftTools.map((tool, index) => <div key={tool + index} className="flex items-center gap-2 rounded-full border border-white/20 px-3 py-2">
+            <span className="text-xs text-white/85">{tool}</span>
+            <button onClick={() => setDraftTools(prev => prev.filter((_, toolIndex) => toolIndex !== index))} aria-label={"Remove " + tool} className="text-red-300 hover:text-red-200"><X size={13}/></button>
+          </div>)}
+        </div>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input value={newTool} onChange={event => setNewTool(event.target.value)} onKeyDown={event => { if (event.key === "Enter") addTool(); }} placeholder="Add a software or skill tag" className="min-h-11 min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-3 text-sm text-white outline-none"/>
+          <button onClick={addTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-3 text-xs text-white hover:bg-white/10"><Plus size={14}/> Add Tag</button>
+        </div>
+      </section>
+
+      <div className="sticky bottom-0 mt-8 flex flex-col gap-3 border-t border-white/10 bg-[#171717]/95 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end">
+        <button onClick={onClose} className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/20 px-5 py-3 text-xs text-white/80 hover:bg-white/10">Cancel</button>
+        <button onClick={save} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#D9FF3F] px-5 py-3 text-xs font-bold text-black hover:bg-white"><Save size={15}/> Save Skills</button>
+      </div>
+    </div>
+  </motion.div>;
+}
+
 function ProjectCard({ project, index, onOpen }: { project: Project; index: number; onOpen: (p: Project) => void }) {
   return <motion.button layout initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} transition={{ duration: .65, delay: (index % 3) * .07, ease }} onClick={() => onOpen(project)} className="project-card group block w-full text-left">
     <div className="relative aspect-[4/3] overflow-hidden bg-[#e9e2d3]" style={{ backgroundColor: project.color }}>
@@ -358,6 +525,9 @@ export default function Portfolio() {
   ])));
   const [experiences, setExperiences] = useState<ExperienceItem[]>(defaultExperiences);
   const [experienceEditorOpen, setExperienceEditorOpen] = useState(false);
+  const [toolkitServices, setToolkitServices] = useState<ToolkitService[]>(defaultToolkitServices);
+  const [toolTags, setToolTags] = useState<string[]>(defaultToolTags);
+  const [skillsEditorOpen, setSkillsEditorOpen] = useState(false);
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState<Project | null>(null);
   const [editor, setEditor] = useState(false);
@@ -370,6 +540,13 @@ export default function Portfolio() {
       if (experienceDraft) {
         const parsedExperiences = JSON.parse(experienceDraft) as ExperienceItem[];
         if (Array.isArray(parsedExperiences)) setExperiences(parsedExperiences);
+      }
+
+      const toolkitDraft = window.localStorage.getItem(TOOLKIT_STORAGE_KEY);
+      if (toolkitDraft) {
+        const parsedToolkit = JSON.parse(toolkitDraft) as { services?: ToolkitService[]; tools?: string[] };
+        if (Array.isArray(parsedToolkit.services)) setToolkitServices(parsedToolkit.services);
+        if (Array.isArray(parsedToolkit.tools)) setToolTags(parsedToolkit.tools);
       }
 
       const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
@@ -498,8 +675,33 @@ export default function Portfolio() {
       </div>
     </section>
 
-    <section data-cursor-section id="services" className="px-5 py-24 md:px-12 md:py-36"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">04 / The creative toolkit</p><div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12"><h2 className="section-heading display">WHAT I<br/>BRING<span className="text-[var(--orange)]">.</span></h2><div className="divide-y divide-black/20">{[{n:"01",name:"Graphic & Layout Design",desc:"Campaigns, social content, print and digital layouts.",icon:Camera},{n:"02",name:"Video Editing",desc:"Short-form content, storytelling edits and visual pacing.",icon:Clapperboard},{n:"03",name:"Motion & Animation",desc:"Motion graphics, 2D/3D experiments and animated visuals.",icon:Sparkles},{n:"04",name:"Visual Storytelling",desc:"Photography, art direction and ideas shaped into stories.",icon:Code2}].map(s=><div key={s.n} className="group flex items-center gap-5 py-6"><span className="mono text-xs opacity-40">{s.n}</span><div className="flex-1"><h3 className="display text-2xl md:text-3xl">{s.name}</h3><p className="mt-1 text-sm opacity-55">{s.desc}</p></div><s.icon className="opacity-40 transition group-hover:-translate-y-1 group-hover:rotate-6 group-hover:opacity-100" size={25}/></div>)}</div></div>
-      <div className="mt-20 flex flex-wrap gap-3 border-t border-black/15 pt-8">{["Adobe Photoshop","Illustrator","After Effects","DaVinci Resolve","Blender","2D / 3D","Motion Graphics","Creative Direction"].map(x=><span key={x} className="rounded-full border border-black/20 px-4 py-2 text-xs">{x}</span>)}</div>
+    <section data-cursor-section id="services" className="px-5 py-24 md:px-12 md:py-36">
+      <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">04 / The creative toolkit</p>
+      <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12">
+        <h2 className="section-heading display">WHAT I<br/>BRING<span className="text-[var(--orange)]">.</span></h2>
+        <div className="divide-y divide-black/20">
+          {toolkitServices.map((service, index) => {
+            const ServiceIcon = toolkitIcons[service.icon] || Code2;
+            return <div key={service.id} className="group flex items-center gap-5 py-6">
+              <span className="mono text-xs opacity-40">{String(index + 1).padStart(2, "0")}</span>
+              <div className="flex-1">
+                <h3 className="display text-2xl md:text-3xl">{service.name}</h3>
+                <p className="mt-1 text-sm opacity-55">{service.description}</p>
+              </div>
+              <ServiceIcon className="opacity-40 transition group-hover:-translate-y-1 group-hover:rotate-6 group-hover:opacity-100" size={25}/>
+            </div>;
+          })}
+          {toolkitServices.length === 0 ? <p className="py-8 text-sm opacity-50">Add your skill areas to show your creative toolkit.</p> : null}
+        </div>
+      </div>
+      <div className="mt-20 flex flex-wrap gap-3 border-t border-black/15 pt-8">
+        {toolTags.map((tag, index) => <span key={tag + index} className="rounded-full border border-black/20 px-4 py-2 text-xs">{tag}</span>)}
+      </div>
+      <div className="mt-6 flex justify-end">
+        <button onClick={() => setSkillsEditorOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-black/25 px-5 py-3 mono text-[10px] uppercase tracking-widest transition hover:-translate-y-0.5 hover:bg-[var(--ink)] hover:text-[var(--cream)]">
+          <Pencil size={14}/> Edit Skills
+        </button>
+      </div>
     </section>
 
     <section data-cursor-section className="bg-[var(--orange)] px-5 py-20 md:px-12 md:py-28"><div className="grid gap-8 md:grid-cols-2 md:items-center"><div><p className="mono text-[10px] uppercase tracking-[.2em]">A process, not a formula</p><h2 className="display mt-5 text-6xl md:text-8xl">THINK.<br/>MAKE.<br/>REFINE.</h2></div><div className="max-w-md md:ml-auto"><p className="text-xl leading-relaxed">Start with a question. Explore the possibilities. Make something, pull it apart, and make it better. The best ideas often happen somewhere in the middle.</p><div className="mt-10 flex items-center gap-4"><span className="flex h-12 w-12 items-center justify-center rounded-full border border-black"><ArrowDownRight/></span><span className="mono text-xs uppercase tracking-widest">Curiosity keeps things moving</span></div></div></div></section>
@@ -517,6 +719,20 @@ export default function Portfolio() {
           setExperiences(saved);
         } catch {
           window.alert("Could not save experiences in this browser. Check available storage space and try again.");
+        }
+      }}
+    />}</AnimatePresence>
+    <AnimatePresence>{skillsEditorOpen && <SkillsEditor
+      services={toolkitServices}
+      tools={toolTags}
+      onClose={() => setSkillsEditorOpen(false)}
+      onSave={(savedServices, savedTools) => {
+        try {
+          window.localStorage.setItem(TOOLKIT_STORAGE_KEY, JSON.stringify({ services: savedServices, tools: savedTools }));
+          setToolkitServices(savedServices);
+          setToolTags(savedTools);
+        } catch {
+          window.alert("Could not save skills in this browser. Check available storage space and try again.");
         }
       }}
     />}</AnimatePresence>
