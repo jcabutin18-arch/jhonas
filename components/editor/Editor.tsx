@@ -11,7 +11,7 @@ type EditorMedia = MediaItem & { previewSrc?: string };
 type DraftProject = Omit<Project, "media"> & { media: EditorMedia[] };
 
 function EditorMediaPreview({ media }: { media: EditorMedia }) {
-  const [displaySrc, setDisplaySrc] = useState(media.previewSrc || media.src);
+  const [displaySrc, setDisplaySrc] = useState<string | null>(media.previewSrc || (media.localAssetId ? null : media.src));
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +27,7 @@ function EditorMediaPreview({ media }: { media: EditorMedia }) {
       return;
     }
 
+    setDisplaySrc(null);
     getLocalMedia(media.localAssetId)
       .then(blob => {
         if (cancelled) return;
@@ -47,6 +48,7 @@ function EditorMediaPreview({ media }: { media: EditorMedia }) {
     };
   }, [media.previewSrc, media.localAssetId, media.src]);
 
+  if (displaySrc === null) return <div className="flex h-full items-center justify-center text-xs text-white/40">Loading saved media…</div>;
   return media.type === "video"
     ? <video src={displaySrc} controls className="h-full w-full object-contain"/>
     : <img src={displaySrc} alt={media.alt} className="h-full w-full object-contain"/>;
