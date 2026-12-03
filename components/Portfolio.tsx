@@ -136,12 +136,22 @@ export default function Portfolio() {
     </header>
     <AnimatePresence>{menu && <motion.nav initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}} className="absolute left-0 right-0 top-20 z-40 overflow-hidden bg-[var(--cream)] px-6 md:hidden"><div className="flex flex-col gap-5 pb-8 mono text-sm uppercase">{["Work","About","Services","Contact"].map((x)=><a key={x} onClick={()=>setMenu(false)} href={`#${x==="Services"?"services":x.toLowerCase()}`}>{x}</a>)}</div></motion.nav>}</AnimatePresence>
 
-    <section className="relative flex min-h-[780px] items-center px-5 pb-24 pt-36 md:min-h-screen md:px-12">
+    <section id="bio" aria-label="Biography" className="relative z-10 bg-[var(--cream)] px-5 pb-14 pt-28 md:px-12 md:pb-16 md:pt-32">
+      <div className="mx-auto grid max-w-[1600px] gap-7 md:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)] md:items-end">
+        <p className="max-w-[780px] text-[clamp(1.45rem,2.15vw,2.25rem)] leading-[1.55] tracking-[-.025em]">
+          I’m Jhonas — a multimedia artist and creative designer turning ideas into visuals, motion and stories that connect.
+        </p>
+        <a href="#work" className="mono inline-flex items-center gap-3 text-xs uppercase tracking-widest md:justify-self-end">
+          Explore my work <ArrowDownRight size={18}/>
+        </a>
+      </div>
+    </section>
+
+    <section className="relative flex min-h-[780px] items-center px-5 pb-24 pt-24 md:min-h-screen md:px-12 md:pt-28">
       <div className="absolute right-[8%] top-[18%] hidden h-56 w-56 rounded-full bg-[var(--pink)] md:block"/><div className="float absolute right-[14%] top-[22%] hidden rotate-12 text-[var(--blue)] md:block"><Asterisk size={105} strokeWidth={1.4}/></div>
       <div className="relative z-10 w-full">
         <motion.p initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:.7}} className="mono mb-8 flex items-center gap-3 text-[10px] uppercase tracking-[.24em]"><span className="h-2 w-2 rounded-full bg-[var(--green)]"/> Independent creative portfolio · Philippines</motion.p>
         <motion.h1 initial={{opacity:0,y:45}} animate={{opacity:1,y:0}} transition={{duration:.9,ease}} className="display max-w-[1200px] text-[clamp(4.4rem,11.7vw,11.5rem)] font-extrabold leading-[.78] tracking-[-.085em]">MAKING<br/><span className="relative inline-block">IDEAS<span className="text-[var(--blue)]">.</span><Asterisk className="absolute -right-12 -top-5 text-[var(--orange)] md:-right-20 md:-top-10" size={60}/></span><br/><span className="text-transparent" style={{WebkitTextStroke:"1.5px #202020"}}>VISIBLE.</span></motion.h1>
-        <div className="mt-12 flex flex-col justify-between gap-8 md:ml-[43%] md:mt-14 md:flex-row md:items-end"><p className="max-w-sm text-lg leading-relaxed md:text-xl">I’m Jhonas — a multimedia artist and creative designer turning ideas into visuals, motion and stories that connect.</p><a href="#work" className="mono inline-flex items-center gap-3 text-xs uppercase tracking-widest">Explore my work <ArrowDownRight size={18}/></a></div>
       </div>
       <span className="mono absolute bottom-8 left-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:left-12">Scroll to explore ↓</span><span className="mono absolute bottom-8 right-5 text-[9px] uppercase tracking-[.2em] opacity-45 md:right-12">Creative mind · Visual storyteller</span>
     </section>
