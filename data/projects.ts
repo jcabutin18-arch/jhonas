@@ -5,6 +5,7 @@ export type MediaItem = {
   type: "image" | "video";
   alt: string;
   caption?: string;
+  localAssetId?: string;
 };
 
 export type Project = {
@@ -16,6 +17,7 @@ export type Project = {
   description: string;
   cover: string;
   coverType?: "image" | "video";
+  coverLocalAssetId?: string;
   featured?: boolean;
   color: string;
   role: string[];
