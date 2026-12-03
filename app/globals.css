@@ -35,3 +35,216 @@ a { color: inherit; text-decoration: none; }
 .cursor-dot { pointer-events:none; position:fixed; z-index:100; width:9px; height:9px; border-radius:99px; background:var(--lime); mix-blend-mode:difference; transform:translate(-50%,-50%); }
 @media (max-width: 760px) { .cursor-dot { display:none; } }
 @media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+
+
+/* Responsive layout refinements */
+html {
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  overflow-x: hidden;
+}
+img, video {
+  max-width: 100%;
+}
+button, a, input, textarea {
+  touch-action: manipulation;
+}
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+.hero-title {
+  font-size: clamp(3.35rem, 11.7vw, 11.5rem);
+  line-height: .82;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+.hero-section {
+  min-height: max(650px, 92svh);
+  padding-top: 8.5rem;
+  padding-bottom: 5rem;
+}
+.bio-section {
+  padding-block: clamp(4rem, 8vw, 8rem);
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+.bio-title {
+  font-size: clamp(1.8rem, 4.1vw, 4.5rem);
+  line-height: 1.12;
+  text-wrap: pretty;
+}
+.bio-decor {
+  pointer-events: none;
+  opacity: .82;
+}
+#work, #about, #experience, #services {
+  scroll-margin-top: 2rem;
+}
+.section-heading {
+  font-size: clamp(2.75rem, 7vw, 6rem);
+  line-height: .96;
+}
+.project-card {
+  min-width: 0;
+}
+.project-card > div:first-child {
+  border-radius: 2px;
+}
+.project-modal {
+  overscroll-behavior: contain;
+}
+.project-modal-media {
+  width: 100%;
+  min-height: 240px;
+  max-height: min(68svh, 720px);
+  aspect-ratio: 4 / 3;
+}
+.footer-section {
+  padding-block: clamp(4rem, 9vw, 8rem);
+}
+.footer-heading {
+  font-size: clamp(3.5rem, 10.5vw, 9rem);
+  line-height: .88;
+}
+.editor-shell {
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+.editor-project-list {
+  scrollbar-width: thin;
+}
+.editor-control {
+  min-height: 44px;
+}
+
+@media (max-width: 639px) {
+  .hero-section {
+    min-height: min(760px, 100svh);
+    min-height: max(600px, 94svh);
+    padding: 7rem 1rem 4.5rem;
+    align-items: center;
+  }
+  .hero-title {
+    font-size: clamp(3.05rem, 14.4vw, 5.5rem);
+    line-height: .84;
+    letter-spacing: -.09em;
+  }
+  .hero-kicker {
+    max-width: 95%;
+    font-size: 9px;
+    letter-spacing: .16em;
+    line-height: 1.7;
+  }
+  .bio-section {
+    padding: 4.5rem 1rem 5rem;
+  }
+  .bio-title {
+    font-size: clamp(1.8rem, 7.2vw, 2.65rem);
+    line-height: 1.16;
+    letter-spacing: -.045em;
+  }
+  .bio-decor-flower {
+    left: .5rem !important;
+    top: 1rem !important;
+    width: 2.8rem;
+    height: 2.8rem;
+    opacity: .58;
+  }
+  .bio-decor-flower svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .bio-decor-heart {
+    right: .75rem !important;
+    top: 1rem !important;
+    width: 2.65rem;
+    height: 2.65rem;
+    opacity: .58;
+  }
+  .bio-decor-heart svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  #work, #about, #experience, #services {
+    padding: 4.25rem 1rem;
+  }
+  .section-heading {
+    font-size: clamp(2.65rem, 12vw, 4.5rem);
+  }
+  .project-card h3 {
+    font-size: clamp(1.45rem, 6vw, 2rem);
+  }
+  .project-card .mono {
+    letter-spacing: .12em;
+  }
+  .project-modal {
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+  .project-modal-header {
+    padding: .9rem 1rem;
+  }
+  .project-modal-content {
+    padding-inline: 1rem;
+  }
+  .project-modal-media {
+    min-height: 220px;
+    max-height: 58svh;
+  }
+  .footer-section {
+    padding: 4.5rem 1rem calc(5rem + env(safe-area-inset-bottom));
+  }
+  .footer-heading {
+    font-size: clamp(3.25rem, 14vw, 5rem);
+  }
+  .footer-bottom {
+    margin-top: 4rem;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hero-section {
+    min-height: max(680px, 92svh);
+    padding: 8rem 2rem 5rem;
+  }
+  .hero-title {
+    font-size: clamp(5.25rem, 12.2vw, 8.5rem);
+  }
+  .bio-section {
+    padding: 5.5rem 2rem;
+  }
+  .bio-title {
+    max-width: 54rem;
+    font-size: clamp(2.25rem, 5.4vw, 3.65rem);
+  }
+  #work, #about, #experience, #services {
+    padding: 5rem 2rem;
+  }
+  .project-modal-content {
+    padding-inline: 2rem;
+  }
+  .project-modal-media {
+    max-height: 62svh;
+  }
+  .footer-section {
+    padding: 5rem 2rem;
+  }
+  .footer-heading {
+    font-size: clamp(5rem, 11vw, 7.5rem);
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .project-card:hover img,
+  .project-card:hover video {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
