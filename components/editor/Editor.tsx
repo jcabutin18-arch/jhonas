@@ -6,6 +6,9 @@ import { ArrowDown, ArrowUp, Download, Plus, Save, Trash2, Upload, X } from "luc
 import {
   PORTFOLIO_DRAFT_STORAGE_KEY,
   projects as initialProjects,
+  categories as initialCategories,
+  categoryGalleries as initialCategoryGalleries,
+  type CategoryGallery,
   type GallerySection,
   type Project,
   type MediaItem
@@ -18,6 +21,24 @@ type DraftProject = Omit<Project, "media" | "gallerySections"> & {
   media: EditorMedia[];
   gallerySections: DraftGallerySection[];
 };
+type DraftCategoryGallery = Omit<CategoryGallery, "media"> & { media: EditorMedia[] };
+
+function makeCategoryId(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now().toString(36);
+}
+
+function defaultCategoryGalleries(projects: Project[]): DraftCategoryGallery[] {
+  const names = Array.from(new Set([
+    ...initialCategoryGalleries.map(gallery => gallery.name),
+    ...initialCategories.filter(name => name !== "All"),
+    ...projects.map(project => project.category)
+  ]));
+  return names.map(name => ({
+    id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+    name,
+    media: []
+  }));
+}
 
 function toDraftProject(project: Project): DraftProject {
   const sourceSections = project.gallerySections && project.gallerySections.length > 0
@@ -80,8 +101,11 @@ function EditorMediaPreview({ media }: { media: EditorMedia }) {
     : <img src={displaySrc} alt={media.alt} className="h-full w-full object-contain"/>;
 }
 
-export default function Editor({ onClose, onSave }: { onClose: () => void; onSave: (savedProjects: Project[]) => void }) {
+export default function Editor({ onClose, onSave }: { onClose: () => void; onSave: (savedProjects: Project[], savedCategoryGalleries: CategoryGallery[]) => void }) {
   const [items, setItems] = useState<DraftProject[]>(initialProjects.map(toDraftProject));
+  const [categoryGalleryItems, setCategoryGalleryItems] = useState<DraftCategoryGallery[]>(() => defaultCategoryGalleries(initialProjects));
+  const [activeCategoryGallery, setActiveCategoryGallery] = useState("");
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [active, setActive] = useState(initialProjects[0]?.id || "");
   const [notice, setNotice] = useState("Create named gallery sections for each project, then upload separate sets of photos or videos into each section.");
   const [title, setTitle] = useState("");
@@ -89,19 +113,36 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
   const [category, setCategory] = useState("Graphic Design");
   const [storageReady, setStorageReady] = useState(false);
   const current = items.find(project => project.id === active);
+  const selectedCategoryGallery = categoryGalleryItems.find(gallery => gallery.id === activeCategoryGallery) || categoryGalleryItems[0];
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(PORTFOLIO_DRAFT_STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { items?: Project[]; active?: string };
+        const saved = JSON.parse(raw) as { items?: Project[]; active?: string; categoryGalleries?: CategoryGallery[]; activeCategoryGallery?: string };
+        const restored = Array.isArray(saved.items) ? saved.items.map(project => toDraftProject(project)) : initialProjects.map(toDraftProject);
         if (Array.isArray(saved.items)) {
-          const restored = saved.items.map(project => toDraftProject(project));
           setItems(restored);
           setActive(saved.active && restored.some(project => project.id === saved.active)
             ? saved.active
             : restored[0]?.id || "");
-          setNotice("Restored your saved draft, gallery sections and locally stored media from this browser.");
+        }
+        const restoredGalleries = Array.isArray(saved.categoryGalleries)
+          ? saved.categoryGalleries.map(gallery => ({ ...gallery, media: (gallery.media || []).map(media => ({ ...media })) }))
+          : [];
+        const defaults = defaultCategoryGalleries(restored);
+        const mergedGalleries = [...restoredGalleries];
+        for (const gallery of defaults) {
+          if (!mergedGalleries.some(existing => existing.name.toLowerCase() === gallery.name.toLowerCase())) {
+            mergedGalleries.push(gallery);
+          }
+        }
+        setCategoryGalleryItems(mergedGalleries);
+        setActiveCategoryGallery(saved.activeCategoryGallery && mergedGalleries.some(gallery => gallery.id === saved.activeCategoryGallery)
+          ? saved.activeCategoryGallery
+          : mergedGalleries[0]?.id || "");
+        if (Array.isArray(saved.items) || restoredGalleries.length > 0) {
+          setNotice("Restored your saved project galleries and category image collections from this browser.");
         }
       }
     } catch {
@@ -142,10 +183,20 @@ export default function Editor({ onClose, onSave }: { onClose: () => void; onSav
       return;
     }
     const cleaned = cleanProjects();
+    const cleanedCategoryGalleries: CategoryGallery[] = categoryGalleryItems.map(gallery => ({
+      id: gallery.id,
+      name: gallery.name,
+      media: gallery.media.map(({ previewSrc, ...media }) => media)
+    }));
     try {
-      window.localStorage.setItem(PORTFOLIO_DRAFT_STORAGE_KEY, JSON.stringify({ items: cleaned, active }));
-      onSave(cleaned);
-      setNotice("Saved! Your project details, separate gallery sections, ordering and media paths are saved in this browser. Original files still need to be added to GitHub when publishing.");
+      window.localStorage.setItem(PORTFOLIO_DRAFT_STORAGE_KEY, JSON.stringify({
+        items: cleaned,
+        active,
+        categoryGalleries: cleanedCategoryGalleries,
+        activeCategoryGallery
+      }));
+      onSave(cleaned, cleanedCategoryGalleries);
+      setNotice("Saved! Your project galleries and separate category image collections are saved in this browser. Original files still need to be added to GitHub when publishing.");
     } catch {
       setNotice("Could not save this draft in browser storage. Try exporting your project data as a backup.");
     }
