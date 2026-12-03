@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-space: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-body: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
   --cream: #fff8e9;
   --ink: #202020;
   --lime: #d9ff3f;
