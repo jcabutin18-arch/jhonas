@@ -69,7 +69,7 @@ function Media({
   }, [src, localAssetId]);
 
   if (mediaSrc === null) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-2 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={24}/><span className="mono text-xs uppercase tracking-widest">Loading saved media…</span></div>;
-  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">This file is not stored in this browser. Re-upload it in the Portfolio Editor.</span></div>;
+  if (failed) return <div className={`flex h-full min-h-48 w-full flex-col items-center justify-center gap-3 bg-[#e9e2d3] p-6 text-center ${className}`}><ImagePlus size={26}/><span className="mono text-xs uppercase tracking-widest">{alt}</span><span className="text-xs opacity-50">The preview is currently unavailable.</span></div>;
   const imageStyle = imageFit ? {
     objectFit: imageFit,
     objectPosition: imagePosition || "50% 50%",
@@ -79,7 +79,7 @@ function Media({
 
   return type === "video"
     ? <video style={imageStyle} className={className} src={mediaSrc} muted loop autoPlay playsInline controls onError={() => setFailed(true)} aria-label={alt}/>
-    : <img style={imageStyle} className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
+    : <img referrerPolicy="no-referrer" style={imageStyle} className={className} src={mediaSrc} alt={alt} loading="lazy" onError={() => setFailed(true)}/>;
 }
 
 function Cursor() {
@@ -705,18 +705,20 @@ function ProjectCard({ project, index, onOpen }: { project: Project; index: numb
     </div>
     <div className="flex items-start justify-between gap-4 pt-4">
       <div><p className="mono text-[10px] uppercase tracking-[.2em] opacity-50">{project.client} · {project.year}</p><h3 className="display mt-1 text-2xl md:text-3xl">{project.title}</h3></div>
-      <span className="mono pt-2 text-xs opacity-50">0{index + 1}</span>
+      <span className="mono pt-2 text-xs opacity-50">{String(index + 1).padStart(2, "0")}</span>
     </div>
   </motion.button>;
 }
 
-function ProjectModal({ project, onClose }: { project: Project; onClose: () => void }) {
+function ProjectModal({ project, onClose, query }: { project: Project; onClose: () => void; query: string }) {
   const gallerySections = project.gallerySections && project.gallerySections.length > 0
     ? project.gallerySections
     : [{ id: project.id + "-main", title: "Main Gallery", media: project.media || [] }];
 
-  const [activeSectionId, setActiveSectionId] = useState(gallerySections[0]?.id || "");
-  const [active, setActive] = useState(0);
+  const matches = (title: string) => title.toLowerCase().includes(query.trim().toLowerCase());
+  const firstSection = gallerySections.find(section => section.media.some(media => matches(media.alt))) || gallerySections[0];
+  const [activeSectionId, setActiveSectionId] = useState(firstSection?.id || "");
+  const [active, setActive] = useState(Math.max(0, firstSection?.media.findIndex(media => matches(media.alt)) ?? 0));
   const activeSection = gallerySections.find(section => section.id === activeSectionId) || gallerySections[0];
   const sectionMedia = activeSection?.media || [];
   const item = sectionMedia[active];
@@ -744,14 +746,14 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
     setActive(0);
   };
 
-  return <motion.div className="project-modal fixed inset-0 z-[80] overflow-y-auto bg-[#202020] text-[var(--cream)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+  return <motion.div role="dialog" aria-modal="true" aria-label={project.title} className="project-modal fixed inset-0 z-[80] overflow-y-auto bg-[#202020] text-[var(--cream)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <div className="project-modal-header sticky top-0 z-10 flex items-center justify-between bg-[#202020]/90 px-5 py-4 backdrop-blur md:px-10">
       <span className="mono text-xs uppercase tracking-[.2em]">{project.client} / {project.year}</span>
       <button onClick={onClose} className="flex items-center gap-2 text-sm">Close <X size={19}/></button>
     </div>
 
     <div className="project-modal-content mx-auto max-w-7xl px-5 pb-20 md:px-10">
-      <div className="grid gap-8 py-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-10 lg:py-16">
+      <div className="grid gap-8 py-8 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-10 lg:py-16">
         <div>
           <p className="mono text-xs uppercase tracking-[.2em] text-[var(--lime)]">{project.category}</p>
           <h2 className="display mt-5 text-5xl leading-[.95] md:text-7xl">{project.title}</h2>
@@ -772,12 +774,14 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
           </div>
 
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h3 className="display min-w-0 truncate text-2xl">{activeSection?.title || "Gallery"}</h3>
-            <span className="mono shrink-0 text-[10px] uppercase tracking-widest text-white/40">{sectionMedia.length} items</span>
+            <h3 className="display min-w-0 truncate text-2xl">{item?.alt || activeSection?.title || "Gallery"}</h3>
+            {item?.driveId && <a className="shrink-0 rounded-full border border-white/30 px-3 py-2 text-xs" href={`https://drive.google.com/file/d/${item.driveId}/view`} target="_blank" rel="noopener noreferrer">{item.format === "pdf" ? "Open PDF" : "Open video"}</a>}
           </div>
 
           <div className="project-modal-media relative aspect-[4/3] overflow-hidden bg-white/10">
-            {item
+            {item?.driveId
+              ? <iframe key={item.driveId} className="h-full w-full border-0" title={item.alt} src={`https://drive.google.com/file/d/${item.driveId}/preview`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen/>
+              : item
               ? <Media key={item.src} src={item.src} type={item.type} alt={item.alt} localAssetId={item.localAssetId} className="h-full w-full object-contain"/>
               : <div className="flex h-full items-center justify-center text-sm text-white/45">No media in this section yet.</div>}
           </div>
@@ -785,8 +789,8 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
           <div className="mt-4 flex items-center justify-between">
             <span className="mono text-xs">{String(sectionMedia.length ? active + 1 : 0).padStart(2, "0")} / {String(sectionMedia.length).padStart(2, "0")}</span>
             <div className="flex gap-2">
-              <button onClick={() => change(active - 1)} disabled={sectionMedia.length <= 1} aria-label="Previous image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowLeft size={17}/></button>
-              <button onClick={() => change(active + 1)} disabled={sectionMedia.length <= 1} aria-label="Next image" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowRight size={17}/></button>
+              <button onClick={() => change(active - 1)} disabled={sectionMedia.length <= 1} aria-label="Previous item" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowLeft size={17}/></button>
+              <button onClick={() => change(active + 1)} disabled={sectionMedia.length <= 1} aria-label="Next item" className="rounded-full border border-white/30 p-3 disabled:opacity-30"><ArrowRight size={17}/></button>
             </div>
           </div>
 
@@ -794,7 +798,7 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
             {sectionMedia.map((media, index) => <button
               key={media.localAssetId || media.src}
               onClick={() => setActive(index)}
-              aria-label={"Show media " + (index + 1)}
+              aria-label={"Show " + media.alt}
               className={"h-16 w-24 shrink-0 overflow-hidden border-2 " + (active === index ? "border-[var(--lime)]" : "border-transparent")}
             >
               <Media src={media.src} type={media.type} alt={media.alt} localAssetId={media.localAssetId} className="h-full w-full object-cover"/>
@@ -890,7 +894,7 @@ export default function Portfolio() {
     [portfolioCategories, portfolioProjects]
   );
   const visible = useMemo(
-    () => portfolioProjects.filter(p => (filter === "All" || p.category === filter) && (p.title + p.client + p.description).toLowerCase().includes(query.toLowerCase())),
+    () => portfolioProjects.filter(p => (filter === "All" || p.category === filter) && [p.title, p.client, p.category, p.description, ...p.media.map(item => item.alt)].join(" ").toLowerCase().includes(query.trim().toLowerCase())),
     [portfolioProjects, filter, query]
   );
   return <main className="overflow-hidden">
@@ -955,10 +959,10 @@ export default function Portfolio() {
 
     <section data-cursor-section id="work" className="px-5 py-24 md:px-12 md:py-36">
       <div className="mb-12 flex flex-col justify-between gap-6 md:mb-16 md:flex-row md:items-end"><div><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">01 / Selected projects</p><h2 className="section-heading display mt-4">THE GOOD<br/>STUFF<span className="text-[var(--orange)]">.</span></h2></div><p className="max-w-xs text-sm leading-relaxed opacity-60">A collection of visual stories, experiments and collaborations. A little bit of everything, made with intention.</p></div>
-      <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="media-scroll flex gap-2 overflow-x-auto pb-1">{filterOptions.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
+      <div className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-5 md:flex-row md:items-center md:justify-between"><div className="flex min-w-0 flex-wrap gap-2 pb-1">{filterOptions.map(c=><button key={c} onClick={()=>setFilter(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs transition-colors ${filter===c?"border-[var(--ink)] bg-[var(--ink)] text-white":"border-black/20 hover:bg-black/5"}`}>{c}</button>)}</div><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects..." aria-label="Search projects" className="w-full shrink-0 border-b border-black/25 bg-transparent py-2 text-sm outline-none placeholder:text-black/35 md:w-48"/></div>
       <motion.div layout className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:gap-x-6 lg:gap-y-14">{visible.map((p,i)=><ProjectCard key={p.id} project={p} index={i} onOpen={setSelected}/>)}</motion.div>
       {visible.length===0 && <p className="py-24 text-center opacity-50">No projects found. Try another search.</p>}
-      <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} projects / selected and growing</p></div>
+      <div className="mt-20 border-t border-black/15 pt-6"><p className="mono text-xs uppercase tracking-widest opacity-50">{visible.length} collections · {visible.reduce((total, project) => total + project.media.length, 0)} works</p></div>
     </section>
 
     <section data-cursor-section id="about" className="relative isolate overflow-hidden bg-[var(--blue)] px-5 py-24 text-white md:px-12 md:py-36">
@@ -968,7 +972,7 @@ export default function Portfolio() {
         </div>
         <div className="about-floating-dot absolute left-[31%] top-[72%] hidden h-3 w-3 rounded-full bg-[var(--orange)] lg:block"/>
       </div>
-      <div className="relative z-10 grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:gap-14">
+      <div className="relative z-10 grid gap-10 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-14">
         <div>
           <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">{aboutContent.eyebrow}</p>
           <div className="float mt-12 inline-flex h-36 w-36 items-center justify-center rounded-full bg-[var(--orange)] text-[var(--ink)]">
@@ -995,7 +999,7 @@ export default function Portfolio() {
 
     <section data-cursor-section id="experience" className="bg-[#f0eadc] px-5 py-24 md:px-12 md:py-32">
       <p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--blue)]">03 / Where I’ve been creating</p>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-12">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <h2 className="section-heading display">THE<br/>JOURNEY<span className="text-[var(--orange)]">.</span></h2>
         <div className="divide-y divide-black/20">
           {experiences.map((item, index) => <article key={item.id} className="py-7 first:pt-0">
@@ -1081,7 +1085,7 @@ export default function Portfolio() {
     <footer data-cursor-section id="contact" className="footer-section bg-[var(--ink)] px-5 py-24 text-[var(--cream)] md:px-12 md:py-32"><p className="mono text-[10px] uppercase tracking-[.2em] text-[var(--lime)]">05 / Your turn</p><h2 className="footer-heading display mt-8 max-w-5xl">GOT A GOOD<br/>IDEA<span className="text-[var(--pink)]">?</span><br/>LET&apos;S MAKE IT.</h2><div className="mt-14 flex flex-col justify-between gap-12 border-t border-white/20 pt-8 md:flex-row md:items-end"><div><p className="max-w-sm text-white/55">Have a project, collaboration or just want to say hello? My inbox is open.</p><a href="mailto:your@email.com" className="display mt-5 inline-flex items-center gap-3 text-2xl md:text-3xl">Let&apos;s talk <MoveUpRight size={22}/></a></div><div className="flex gap-5"><a href="mailto:your@email.com" aria-label="Email" className="rounded-full border border-white/25 p-4 hover:bg-white hover:text-black"><Mail/></a></div></div><div className="footer-bottom mt-24 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 mono text-[9px] uppercase tracking-[.2em] text-white/35 md:flex-row"><span>© {new Date().getFullYear()} Jhonas Cabutin</span><span>Made with curiosity & good energy</span><a href="#" className="text-[var(--lime)]">Back to top ↑</a></div></footer>
 
     {EDITING_ENABLED ? (<button onClick={()=>setEditor(true)} className="editor-control fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-[var(--lime)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--ink)] shadow-xl transition hover:-translate-y-1 sm:bottom-5 sm:right-5"><ImagePlus size={15}/> Edit portfolio</button>) : null}
-    <AnimatePresence>{selected && <ProjectModal project={selected} onClose={()=>setSelected(null)}/>}</AnimatePresence>
+    <AnimatePresence>{selected && <ProjectModal project={selected} query={query} onClose={()=>setSelected(null)}/>}</AnimatePresence>
     <AnimatePresence>{EDITING_ENABLED && aboutEditorOpen && <AboutEditor
       content={aboutContent}
       onClose={() => setAboutEditorOpen(false)}
